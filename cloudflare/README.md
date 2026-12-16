@@ -1,16 +1,14 @@
-# Cloudflare migration (work in progress)
+# Cloudflare migration
 
-This is the first isolated Cloudflare Workers backend layer.
+The migration branch now contains a Cloudflare Workers backend and a Durable Object game engine.
 
-## Added in this step
-- Worker entry point and health endpoint.
-- One Durable Object per lobby code.
-- Persistent lobby creation, joining, ready state and WebSocket room broadcasts.
-- Existing Express/Socket.IO server remains unchanged.
+## Implemented
+- Worker HTTP routes and health endpoint.
+- Durable Object room persistence.
+- Native browser WebSocket transport (Socket.IO removed from this branch's browser client).
+- Lobby creation/joining, ready state and host transfer.
+- Game start, hidden role assignment, character selection, card drawing/playing, defense, character abilities, turn progression and win checks.
+- Per-player private state and private character information events.
 
-## Not migrated yet
-- Game start and character selection.
-- Card play, defense, character abilities and turn progression.
-- Browser client transport (the current client still uses Socket.IO).
-
-Do not deploy this Worker as the live game yet. The client transport and all game events must be migrated and tested first. The migration branch is isolated from main.
+## Important
+This is a migration implementation, not yet production-verified. Run the Wrangler local tests and a multiplayer browser test with 4 real players before enabling deployment. The existing Node/Express server remains in server.js; the shared CommonJS game data module is intentionally preserved for it.
