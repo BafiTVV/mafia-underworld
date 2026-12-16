@@ -36,7 +36,7 @@ function applyDamage(g,attacker,target,card){
  winCheck(g);return 'hit';
 }
 function startGame(room){
- const count=room.players.length;if(count<4||count>8)throw Error('Pro tři zcela unikátní postavy na hráče je nyní potřeba 4 až 8 hráčů. Pro 9 až 10 hráčů nejdřív doplníme dalších 6 unikátních postav.');
+ const count=room.players.length;if(count<4||count>10)throw Error('Pro tři zcela unikátní postavy na hráče je nyní potřeba 4 až 10 hráčů. ');
  const rolesList=shuffle(roleSets[count]); const g={players:room.players,deck:makeDeck(),discard:[],turn:0,round:1,phase:'character-select',attackUsed:false,pending:null,log:[],winner:null,calmUntil:null};
  const characterPool=shuffle([...characters]);if(characterPool.length<count*3)throw Error('Není dostatek unikátních postav pro tři nabídky každému hráči.');g.players.forEach((p,i)=>{p.role=rolesList[i];p.character=null;p.alive=true;p.hand=[];p.equipment=[];p.used={vest:false,guard:false,vestRound:1,guardRound:1};p.hp=0;p.maxHp=0;p.bonus=p.role==='Don';p.choices=characterPool.slice(i*3,i*3+3);p.drewThisTurn=false;p.playedThisTurn=0;p.ready=true;});g.turn=g.players.findIndex(p=>p.role==='Don');
  room.game=g;room.status='character-select';log(g,'Role byly tajně rozdány. Don je jediná veřejná role. Každý hráč vybírá jednu ze tří postav.');
