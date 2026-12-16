@@ -69,7 +69,7 @@ export class RoomDurableObject {
       const player = { id: crypto.randomUUID(), name, ready: false, connected: false };
       room.players.push(player);
       await this.ctx.storage.put("room", room);
-      this.broadcast({ event: "room:state", payload: room });
+      this.broadcast(room);
       return json({ playerId: player.id, room }, 201);
     }
 
@@ -86,8 +86,8 @@ export class RoomDurableObject {
       const player = room.players.find(p => p.id === playerId);
       player.connected = true;
       await this.ctx.storage.put("room", room);
-      server.send(JSON.stringify({ event: "room:state", payload: room }));
-      this.broadcast({ event: "room:state", payload: room });
+      server.send(JSON.stringify({ event: "room:state", payload: this.publicState(room, playerId) }));
+      this.broadcast(room);
       return new Response(null, { status: 101, webSocket: client });
     }
     return new Response("Not found", { status: 404 });
@@ -107,7 +107,7 @@ export class RoomDurableObject {
       if (room.status !== "lobby") return;
       player.ready = !player.ready;
       await this.ctx.storage.put("room", room);
-      this.broadcast({ event: "room:state", payload: room });
+      this.broadcast(room);
       return;
     }
     if (packet.event === "lobby:leave") {
@@ -116,7 +116,7 @@ export class RoomDurableObject {
       else {
         if (room.hostId === player.id) room.hostId = room.players[0].id;
         await this.ctx.storage.put("room", room);
-        this.broadcast({ event: "room:state", payload: room });
+        this.broadcast(room);
       }
       ws.close(1000, "left");
       return;
@@ -132,12 +132,30 @@ export class RoomDurableObject {
     if (player) {
       player.connected = false;
       await this.ctx.storage.put("room", room);
-      this.broadcast({ event: "room:state", payload: room });
+      this.broadcast(room);
     }
   }
   async webSocketError(ws) { await this.webSocketClose(ws); }
-  broadcast(packet) {
-    const message = JSON.stringify(packet);
-    for (const ws of this.ctx.getWebSockets()) { try { ws.send(message); } catch { /* socket already closed */ } }
+  publicState(room, viewerId) {
+    return {
+      code: room.code,
+      hostId: room.hostId,
+      status: room.status,
+      players: room.players.map(p => ({
+        id: p.id, name: p.name, ready: p.ready, connected: !!p.connected,
+        isHost: p.id === room.hostId, isYou: p.id === viewerId,
+        character: null, alive: true, hp: 0, maxHp: 0, handCount: 0, equipment: [],
+        role: null, roleIsPublic: false
+      })),
+      game: null
+    };
+  }
+  broadcast(room) {
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        const attachment = ws.deserializeAttachment() || {};
+        ws.send(JSON.stringify({ event: "room:state", payload: this.publicState(room, attachment.playerId) }));
+      } catch { /* socket already closed */ }
+    }
   }
 }
