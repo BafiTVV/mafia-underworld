@@ -44,4 +44,4 @@ const cardDefs=[
 {name:'Černý pátek',type:'Událost',desc:'Všichni živí hráči obnoví 1 život, pokud mohou.',kind:'eventHeal',qty:2,mark:'♢'}
 ];
 
-export { characters, roles, roleSets, cardDefs };
+module.exports={characters,roles,roleSets,cardDefs};
