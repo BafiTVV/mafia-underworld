@@ -72,7 +72,7 @@ export class RoomDurableObject {
       const name = String(body.name || "").trim().slice(0, 18);
       if (!name) return json({ error: "Zadej přezdívku." }, 400);
       if (room.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return json({ error: "Tato přezdívka už v místnosti je." }, 409);
-      const player = { id: crypto.randomUUID(), name, ready: false, connected: false };
+      const player = createPlayer(crypto.randomUUID(), name);
       room.players.push(player);
       await this.ctx.storage.put("room", room);
       this.broadcast(room);
