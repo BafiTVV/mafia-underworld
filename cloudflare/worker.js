@@ -2,12 +2,60 @@ import { createPlayer, publicRoomState, handleGameEvent } from "./game-engine.js
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
+function b64url(bytes) { let binary=""; for (const b of bytes) binary+=String.fromCharCode(b); return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,""); }
+function unb64url(value) { const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(raw,c=>c.charCodeAt(0)); }
+async function signDevPayload(payload, secret) {
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const body=b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(body))));
+  return body+"."+sig;
+}
+async function verifyDevToken(token, secret) {
+  if(!token||!secret)return false;
+  try {
+    const [body,sig]=token.split(".");
+    const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+    if(!await crypto.subtle.verify("HMAC",key,unb64url(sig),new TextEncoder().encode(body)))return false;
+    const payload=JSON.parse(new TextDecoder().decode(unb64url(body)));
+    return payload.exp>Date.now()&&payload.scope==="mafia-dev";
+  } catch { return false; }
+}
+async function devAuthorized(request, env) {
+  const token=request.headers.get("authorization")?.replace(/^Bearer\\s+/i,"")||new URL(request.url).searchParams.get("devSession");
+  return verifyDevToken(token,env.DEV_SECRET);
+}
 function roomCode() { const bytes = new Uint8Array(5); crypto.getRandomValues(bytes); return Array.from(bytes, b => ALPHABET[b % ALPHABET.length]).join(""); }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health") return json({ ok: true, service: "mafia-underworld", runtime: "cloudflare-workers" });
+    if (url.pathname === "/api/dev/auth" && request.method === "POST") {
+      const body=await request.json().catch(()=>({}));
+      if(!env.DEV_USERNAME||!env.DEV_PASSWORD||!env.DEV_SECRET) return json({error:"Dev režim není nakonfigurován. Nastav DEV_USERNAME, DEV_PASSWORD a DEV_SECRET v Cloudflare Worker secrets."},503);
+      if(String(body.username||"")!==env.DEV_USERNAME||String(body.password||"")!==env.DEV_PASSWORD) return json({error:"Neplatné přihlašovací údaje."},401);
+      const token=await signDevPayload({scope:"mafia-dev",exp:Date.now()+6*60*60*1000},env.DEV_SECRET);
+      return json({token,expiresIn:21600});
+    }
+    if (url.pathname === "/api/dev/create" && request.method === "POST") {
+      if(!await devAuthorized(request,env)) return json({error:"Dev relace vypršela nebo není platná."},401);
+      const body=await request.json().catch(()=>({}));
+      const count=Math.max(4,Math.min(10,Number(body.count)||4));
+      for(let attempt=0;attempt<8;attempt++){
+        const code=roomCode();
+        const response=await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room.internal/dev-create",{method:"POST",headers:JSON_HEADERS,body:JSON.stringify({code,count})});
+        if(response.status===201)return response;
+        if(response.status!==409)return response;
+      }
+      return json({error:"Testovací místnost se nepodařila vytvořit."},503);
+    }
+    const devActionMatch=url.pathname.match(/^\\/api\\/dev\\/([A-Z0-9]{5})\\/action$/);
+    if(devActionMatch&&request.method==="POST"){
+      if(!await devAuthorized(request,env))return json({error:"Dev relace vypršela nebo není platná."},401);
+      const body=await request.json().catch(()=>({}));
+      return env.ROOMS.get(env.ROOMS.idFromName(devActionMatch[1])).fetch("https://room.internal/dev-action",{method:"POST",headers:JSON_HEADERS,body:JSON.stringify(body)});
+    }
+
 
     if (url.pathname === "/api/lobby/create" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
@@ -29,7 +77,15 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(reconnectMatch[1])).fetch("https://room.internal/reconnect", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
     }
     const wsMatch = url.pathname.match(/^\/ws\/([A-Z0-9]{5})$/);
-    if (wsMatch) return env.ROOMS.get(env.ROOMS.idFromName(wsMatch[1])).fetch(new Request("https://room.internal/ws" + url.search, request));
+    if (wsMatch) {
+      const params=new URLSearchParams(url.search);
+      const devToken=params.get("devSession");
+      if(devToken){
+        if(!await verifyDevToken(devToken,env.DEV_SECRET))return json({error:"Dev relace není platná."},403);
+        params.set("dev","1");
+      }
+      return env.ROOMS.get(env.ROOMS.idFromName(wsMatch[1])).fetch(new Request("https://room.internal/ws?"+params.toString(),request));
+    }
     const joinMatch = url.pathname.match(/^\/api\/lobby\/([A-Z0-9]{5})\/join$/);
     if (joinMatch && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
