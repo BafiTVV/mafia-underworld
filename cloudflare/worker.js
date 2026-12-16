@@ -50,7 +50,7 @@ export default {
       }
       return json({error:"Testovací místnost se nepodařila vytvořit."},503);
     }
-    const devActionMatch=url.pathname.match(/^\\/api\\/dev\\/([A-Z0-9]{5})\\/action$/);
+    const devActionMatch=url.pathname.match(/^\/api\/dev\/([A-Z0-9]{5})\/action$/);
     if(devActionMatch&&request.method==="POST"){
       if(!await devAuthorized(request,env))return json({error:"Dev relace vypršela nebo není platná."},401);
       const body=await request.json().catch(()=>({}));
