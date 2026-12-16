@@ -27,7 +27,12 @@ export default {
     if (wsMatch) return env.ROOMS.get(env.ROOMS.idFromName(wsMatch[1])).fetch(new Request("https://room.internal/ws" + url.search, request));
     const joinMatch = url.pathname.match(/^\/api\/lobby\/([A-Z0-9]{5})\/join$/);
     if (joinMatch && request.method === "POST") {
-      return env.ROOMS.get(env.ROOMS.idFromName(joinMatch[1])).fetch(new Request("https://room.internal/join", request));
+      const body = await request.json().catch(() => ({}));
+      return env.ROOMS.get(env.ROOMS.idFromName(joinMatch[1])).fetch("https://room.internal/join", {
+        method: "POST",
+        headers: JSON_HEADERS,
+        body: JSON.stringify(body)
+      });
     }
     const stateMatch = url.pathname.match(/^\/api\/lobby\/([A-Z0-9]{5})$/);
     if (stateMatch && request.method === "GET") {
@@ -134,20 +139,6 @@ export class RoomDurableObject {
     }
   }
   async webSocketError(ws) { await this.webSocketClose(ws); }
-  publicState(room, viewerId) {
-    return {
-      code: room.code,
-      hostId: room.hostId,
-      status: room.status,
-      players: room.players.map(p => ({
-        id: p.id, name: p.name, ready: p.ready, connected: !!p.connected,
-        isHost: p.id === room.hostId, isYou: p.id === viewerId,
-        character: null, alive: true, hp: 0, maxHp: 0, handCount: 0, equipment: [],
-        role: null, roleIsPublic: false
-      })),
-      game: null
-    };
-  }
   broadcast(room) {
     for (const ws of this.ctx.getWebSockets()) {
       try {
