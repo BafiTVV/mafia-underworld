@@ -61,11 +61,11 @@ class CloudflareGameSocket {
         const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:payload.name})});
         const data=await response.json();
         if(!response.ok) throw new Error(data.error||'Požadavek se nepodařilo provést.');
-        await this.openRoomSocket(data.code||payload.code,data.playerId);
+        this.playerToken=data.playerToken;\n        await this.openRoomSocket(data.code||payload.code,data.playerId,data.playerToken);
         return;
       }
       if(!this.ws||this.ws.readyState!==WebSocket.OPEN) throw new Error('Nejsi připojený k herní místnosti.');
-      this.ws.send(JSON.stringify({event,payload}));
+      this.ws.send(JSON.stringify({event,payload,actionId:crypto.randomUUID()}));
     } catch(err) { this.dispatch('ui:error',{message:err.message||'Spojení se serverem selhalo.'}); }
   }
 }
@@ -90,7 +90,19 @@ socket.on('connect_error',err=>{
 socket.on('connect_timeout',()=>setConnectionLabel('ČAS SPOJENÍ VYPRŠEL'));
 socket.on('error',err=>console.error('[MAFIA] socket error:',err));
 socket.on('ui:error',x=>toast(x?.message||'Server odmítl požadavek.'));
-socket.on('private:peek',x=>toast(`Informátor zjistil kartu hráče ${x.player}: ${x.card}`));socket.on('private:peek-options',x=>showModal(`<div class="eyebrow">NOVINÁŘ · TAJNÝ VÝBĚR</div><h2>Vyber jednu z vrchních karet</h2><div class="targetlist">${x.cards.map((c,i)=>`<button class="target" onclick="useAbility({peekIndex:${i}})"><span><b>${esc(c.name)}</b><div class="small">${esc(c.type)} · ${esc(c.desc)}</div></span></button>`).join('')}</div>`));socket.on('room:state',s=>{lastState=state;state=s;roomCode=s.code;$('createBtn').disabled=false;$('joinBtn').disabled=false;render();});
+socket.on('private:peek',x=>toast(`Informátor zjistil kartu hráče ${x.player}: ${x.card}`));socket.on('private:peek-options',x=>showModal(`<div class="eyebrow">NOVINÁŘ · TAJNÝ VÝBĚR</div><h2>Vyber jednu z vrchních karet</h2><div class="targetlist">${x.cards.map((c,i)=>`<button class="target" onclick="useAbility({peekIndex:${i}})"><span><b>${esc(c.name)}</b><div class="small">${esc(c.type)} · ${esc(c.desc)}</div></span></button>`).join('')}</div>`));socket.on('room:state',s=>{lastState=state;state=s;roomCode=s.code;localStorage.setItem('mafia.roomCode',s.code);$('createBtn').disabled=false;$('joinBtn').disabled=false;render();});
+(async()=>{
+ const savedCode=localStorage.getItem('mafia.roomCode'),savedToken=localStorage.getItem('mafia.playerToken');
+ if(!savedCode||!savedToken)return;
+ try{
+  await socket.ready;
+  const response=await fetch('/api/lobby/'+encodeURIComponent(savedCode)+'/reconnect',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({playerToken:savedToken})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Obnovení spojení se nezdařilo.');
+  await socket.openRoomSocket(savedCode,data.playerId,savedToken);
+  toast('Připojení k rozehrané místnosti obnoveno.');
+ }catch(err){console.warn('[MAFIA] reconnect failed',err);localStorage.removeItem('mafia.roomCode');localStorage.removeItem('mafia.playerToken');}
+})();
+
 $('createBtn').onclick=()=>{
  const name=$('createName').value.trim();
  if(!name){toast('Nejdřív zadej přezdívku.');$('createName').focus();return;}
@@ -106,7 +118,7 @@ $('joinBtn').onclick=()=>{
  $('joinBtn').disabled=true;socket.emit('lobby:join',{name,code});
  setTimeout(()=>{if(!state&&socket.connected)$('joinBtn').disabled=false;},2500);
 };
-$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);toast('Kód místnosti zkopírován.')}catch{toast('Kód: '+roomCode)}};$('readyBtn').onclick=()=>socket.emit('lobby:ready');$('startBtn').onclick=()=>socket.emit('game:start');$('leaveBtn').onclick=()=>{socket.emit('lobby:leave');state=null;$('roomScreen').classList.add('hidden');$('lobbyScreen').classList.remove('hidden')};$('drawPile').onclick=()=>{if(state?.game?.phase==='draw'&&currentPlayer()?.isYou){animateDraw();setTimeout(animateDraw,140);socket.emit('game:draw')}};$('endTurn').onclick=()=>socket.emit('turn:end');$('rulesBtn').onclick=openRules;
+$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);toast('Kód místnosti zkopírován.')}catch{toast('Kód: '+roomCode)}};$('readyBtn').onclick=()=>socket.emit('lobby:ready');$('startBtn').onclick=()=>socket.emit('game:start');$('leaveBtn').onclick=()=>{socket.emit('lobby:leave');localStorage.removeItem('mafia.roomCode');localStorage.removeItem('mafia.playerToken');state=null;$('roomScreen').classList.add('hidden');$('lobbyScreen').classList.remove('hidden')};$('drawPile').onclick=()=>{if(state?.game?.phase==='draw'&&currentPlayer()?.isYou){animateDraw();setTimeout(animateDraw,140);socket.emit('game:draw')}};$('endTurn').onclick=()=>socket.emit('turn:end');$('rulesBtn').onclick=openRules;
 function currentPlayer(){return state?.players?.find(p=>p.isYou)}function isMyTurn(){return state?.game&&state.game.turnPlayerId===currentPlayer()?.id}
 function render(){if(!state)return;$('lobbyScreen').classList.add('hidden');if(state.status==='lobby'){$('roomScreen').classList.remove('hidden');$('gameScreen').classList.add('hidden');renderLobby();return;}if(state.status==='character-select'){$('roomScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');renderCharacterSelect();return;}if(state.status==='playing'&&lastState?.status!=='playing')closeModal();$('roomScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');renderGame();}
 function renderLobby(){ $('roomCode').textContent=state.code;$('lobbyPlayers').innerHTML=state.players.map(p=>`<div class="lobby-player"><span class="dot ${p.ready?'ready':''}"></span><strong>${esc(p.name)}</strong><span class="small">${p.isHost?'ZAKLADATEL':p.ready?'PŘIPRAVEN':'ČEKÁ'}</span></div>`).join('');$('lobbyCount').textContent=`${state.players.length}/10 hráčů · ke spuštění jsou potřeba alespoň 4`;$('readyBtn').textContent=currentPlayer()?.ready?'ZRUŠIT PŘIPRAVENOST':'PŘIPRAVEN';$('startBtn').disabled=!currentPlayer()?.isHost||state.players.length<4||state.players.some(p=>!p.ready&&!p.isHost);$('startBtn').textContent=state.players.length<4?'ČEKEJ NA HRÁČE':'SPUSTIT HRU';}
