@@ -1,3 +1,4 @@
+import { createPlayer, publicRoomState, handleGameEvent } from "./game-engine.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
@@ -46,7 +47,7 @@ export class RoomDurableObject {
       const body = await request.json();
       const name = String(body.name || "").trim().slice(0, 18);
       if (!name) return json({ error: "Zadej přezdívku." }, 400);
-      const player = { id: crypto.randomUUID(), name, ready: false, connected: false };
+      const player = createPlayer(crypto.randomUUID(), name);
       const room = { code: body.code, hostId: player.id, status: "lobby", players: [player], createdAt: Date.now() };
       await this.ctx.storage.put("room", room);
       return json({ code: room.code, playerId: player.id, room }, 201);
@@ -86,7 +87,7 @@ export class RoomDurableObject {
       const player = room.players.find(p => p.id === playerId);
       player.connected = true;
       await this.ctx.storage.put("room", room);
-      server.send(JSON.stringify({ event: "room:state", payload: this.publicState(room, playerId) }));
+      server.send(JSON.stringify({ event: "room:state", payload: publicRoomState(room, playerId) }));
       this.broadcast(room);
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -103,24 +104,21 @@ export class RoomDurableObject {
     const player = room.players.find(p => p.id === attachment.playerId);
     if (!player) return;
 
-    if (packet.event === "lobby:ready") {
-      if (room.status !== "lobby") return;
-      player.ready = !player.ready;
-      await this.ctx.storage.put("room", room);
+    try {
+      const result = handleGameEvent(room, attachment.playerId, packet.event, packet.payload || {}, (targetId, event, payload) => {
+        for (const client of this.ctx.getWebSockets()) {
+          const info = client.deserializeAttachment() || {};
+          if (info.playerId === targetId) client.send(JSON.stringify({ event, payload }));
+        }
+      });
+      if (result === "delete") await this.ctx.storage.delete("room");
+      else await this.ctx.storage.put("room", room);
       this.broadcast(room);
-      return;
+      if (packet.event === "lobby:leave") ws.close(1000, "left");
+    } catch (error) {
+      ws.send(JSON.stringify({ event: "ui:error", payload: { message: error.message || "Akci se nepodařilo provést." } }));
     }
-    if (packet.event === "lobby:leave") {
-      room.players = room.players.filter(p => p.id !== player.id);
-      if (!room.players.length) await this.ctx.storage.delete("room");
-      else {
-        if (room.hostId === player.id) room.hostId = room.players[0].id;
-        await this.ctx.storage.put("room", room);
-        this.broadcast(room);
-      }
-      ws.close(1000, "left");
-      return;
-    }
+    return;
     ws.send(JSON.stringify({ event: "ui:error", payload: { message: "Tato herní akce ještě nebyla migrována." } }));
   }
 
@@ -154,7 +152,7 @@ export class RoomDurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       try {
         const attachment = ws.deserializeAttachment() || {};
-        ws.send(JSON.stringify({ event: "room:state", payload: this.publicState(room, attachment.playerId) }));
+        ws.send(JSON.stringify({ event: "room:state", payload: publicRoomState(room, attachment.playerId) }));
       } catch { /* socket already closed */ }
     }
   }
