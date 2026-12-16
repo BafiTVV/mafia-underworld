@@ -23,6 +23,11 @@ export default {
       return json({ error: "Nepodařilo se vytvořit místnost. Zkus to znovu." }, 503);
     }
 
+    const reconnectMatch = url.pathname.match(/^\/api\/lobby\/([A-Z0-9]{5})\/reconnect$/);
+    if (reconnectMatch && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      return env.ROOMS.get(env.ROOMS.idFromName(reconnectMatch[1])).fetch("https://room.internal/reconnect", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+    }
     const wsMatch = url.pathname.match(/^\/ws\/([A-Z0-9]{5})$/);
     if (wsMatch) return env.ROOMS.get(env.ROOMS.idFromName(wsMatch[1])).fetch(new Request("https://room.internal/ws" + url.search, request));
     const joinMatch = url.pathname.match(/^\/api\/lobby\/([A-Z0-9]{5})\/join$/);
@@ -53,9 +58,10 @@ export class RoomDurableObject {
       const name = String(body.name || "").trim().slice(0, 18);
       if (!name) return json({ error: "Zadej přezdívku." }, 400);
       const player = createPlayer(crypto.randomUUID(), name);
+      player.token = crypto.randomUUID();
       const room = { code: body.code, hostId: player.id, status: "lobby", players: [player], createdAt: Date.now() };
       await this.ctx.storage.put("room", room);
-      return json({ code: room.code, playerId: player.id, room }, 201);
+      return json({ code: room.code, playerId: player.id, playerToken: player.token, room }, 201);
     }
 
     if (url.pathname === "/state") {
@@ -73,23 +79,35 @@ export class RoomDurableObject {
       if (!name) return json({ error: "Zadej přezdívku." }, 400);
       if (room.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return json({ error: "Tato přezdívka už v místnosti je." }, 409);
       const player = createPlayer(crypto.randomUUID(), name);
+      player.token = crypto.randomUUID();
       room.players.push(player);
       await this.ctx.storage.put("room", room);
       this.broadcast(room);
-      return json({ playerId: player.id, room }, 201);
+      return json({ playerId: player.id, playerToken: player.token, room }, 201);
+    }
+
+    if (url.pathname === "/reconnect" && request.method === "POST") {
+      const room = await this.ctx.storage.get("room");
+      if (!room) return json({ error: "Místnost neexistuje." }, 404);
+      const body = await request.json().catch(() => ({}));
+      const player = room.players.find(p => p.token && p.token === body.playerToken);
+      if (!player) return json({ error: "Hráčský token není platný." }, 403);
+      return json({ playerId: player.id, code: room.code });
     }
 
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
       const room = await this.ctx.storage.get("room");
       if (!room) return json({ error: "Místnost neexistuje." }, 404);
-      const playerId = new URL(request.url).searchParams.get("playerId");
-      if (!room.players.some(p => p.id === playerId)) return json({ error: "Hráč v místnosti neexistuje." }, 403);
+      const params = new URL(request.url).searchParams;
+      const playerId = params.get("playerId");
+      const playerToken = params.get("playerToken");
+      const player = room.players.find(p => p.id === playerId && (!playerToken || p.token === playerToken)) || room.players.find(p => p.token && p.token === playerToken);
+      if (!player) return json({ error: "Hráč v místnosti neexistuje nebo token není platný." }, 403);
       const pair = new WebSocketPair();
       const client = pair[0], server = pair[1];
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({ playerId });
-      const player = room.players.find(p => p.id === playerId);
       player.connected = true;
       await this.ctx.storage.put("room", room);
       server.send(JSON.stringify({ event: "room:state", payload: publicRoomState(room, playerId) }));
@@ -108,6 +126,13 @@ export class RoomDurableObject {
     if (!room) return;
     const player = room.players.find(p => p.id === attachment.playerId);
     if (!player) return;
+    const actionId = String(packet.actionId || "");
+    if (actionId) {
+      player.actionIds = Array.isArray(player.actionIds) ? player.actionIds : [];
+      if (player.actionIds.includes(actionId)) return;
+      player.actionIds.push(actionId);
+      if (player.actionIds.length > 100) player.actionIds.splice(0, player.actionIds.length - 100);
+    }
 
     try {
       const result = handleGameEvent(room, attachment.playerId, packet.event, packet.payload || {}, (targetId, event, payload) => {
