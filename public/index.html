@@ -6,7 +6,7 @@
 .card{touch-action:pan-y;user-select:none;-webkit-user-select:none}.seat{touch-action:manipulation;user-select:none;-webkit-user-select:none}@media(hover:none){.card:hover:not(:disabled),.seat:hover{transform:none;box-shadow:0 7px 14px #0007}}@media(max-width:980px){.game-layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.table{min-height:530px}.seat{width:125px}.center{width:48%}}
 @media(max-width:620px){.app{padding:10px}.lobby-grid{grid-template-columns:1fr;padding:12px}.hero{padding:24px 12px 10px}.table{min-height:540px;border-width:7px;border-radius:100px;padding:12px}.table:before{inset:12px}.seats{inset:44px 4px 42px}.seat{width:104px;min-height:92px;padding:6px;border-radius:9px}.portrait{width:32px;height:38px}.sname{font-size:9px}.srole,.seatmeta,.gear{font-size:8px}.hearts{font-size:10px;margin-top:4px}.center{width:53%;gap:8px;padding:9px;border-radius:12px;top:52%}.pile-card{width:52px;height:76px;font-size:17px}.pile-label,.pile-count{font-size:7px}.turnbar{padding:10px}.side{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.choice{display:grid;grid-template-columns:90px 1fr;align-items:start}.choice img{grid-row:span 4;width:90px;height:120px}.card{flex-basis:104px;min-height:145px}.topbar{margin-bottom:10px}}
 </style></head><body><div class="app">
-<header class="topbar"><div class="brand">MAFIA: UNDERWORLD<small>THE ONLINE UNDERWORLD</small></div><div class="status" id="connection">PŘIPOJOVÁNÍ…</div></header>
+<header class="topbar"><div class="brand">MAFIA: UNDERWORLD<small>THE ONLINE UNDERWORLD</small></div><div style="display:flex;align-items:center;gap:8px"><button id="devPanelBtn" class="btn secondary hidden" style="padding:8px 11px;font-size:10px">DEV PANEL</button><div class="status" id="connection">PŘIPOJOVÁNÍ…</div></div></header>
 <section id="lobbyScreen" class="lobby-wrap panel"><div class="hero"><div class="eyebrow">A GAME OF TRUST & BETRAYAL</div><h1>VSTUP DO PODSVĚTÍ</h1><p>Vytvoř soukromou místnost nebo se připoj ke svým přátelům pomocí kódu. Žádní boti. Jen skuteční hráči.</p></div><div class="lobby-grid"><div class="lobby-card"><h2>VYTVOŘIT MÍSTNOST</h2><input id="createName" class="field" maxlength="18" placeholder="Tvoje přezdívka"><button id="createBtn" class="btn block">VYTVOŘIT LOBBY</button><p class="small">Zakladatel místnosti může spustit hru, až budou připraveni všichni hráči.</p></div><div class="lobby-card"><h2>PŘIPOJIT SE POMOCÍ KÓDU</h2><input id="joinName" class="field" maxlength="18" placeholder="Tvoje přezdívka"><input id="joinCode" class="field" maxlength="5" placeholder="KÓD MÍSTNOSTI" style="text-transform:uppercase;letter-spacing:5px;text-align:center"><button id="joinBtn" class="btn secondary block">PŘIPOJIT SE</button><p class="small">Místnosti podporují 4 až 10 skutečných hráčů.</p><button id="lobbyRulesBtn" class="btn secondary block" onclick="openRules()">PŘEČÍST PRAVIDLA A ROLE</button></div></div></section>
 <section id="roomScreen" class="lobby-wrap panel hidden"><div class="hero"><div class="eyebrow">SOUKROMÁ HERNÍ MÍSTNOST</div><h1 style="font-size:clamp(28px,5vw,48px)">ČEKEJ NA POSÁDKU</h1><p>Pošli kód ostatním hráčům. Jakmile budou všichni připraveni, zakladatel může spustit partii.</p></div><div class="lobby-card" style="max-width:600px;margin:auto"><div class="small" style="text-align:center">KÓD MÍSTNOSTI</div><div class="room-code" id="roomCode">-----</div><button id="copyCode" class="btn secondary block">ZKOPÍROVAT KÓD</button><div class="player-list" id="lobbyPlayers"></div><div class="small" id="lobbyCount"></div><div class="modal-actions"><button id="readyBtn" class="btn secondary" style="flex:1">PŘIPRAVEN</button><button id="startBtn" class="btn" style="flex:1" disabled>SPUSTIT HRU</button><button id="leaveBtn" class="btn danger">ODEJÍT</button></div></div></section>
 <section id="gameScreen" class="hidden"><div class="game-layout"><main class="game-main"><div class="turnbar panel"><div><div class="turn-title" id="turnTitle">Čeká se na hru</div><div class="turn-sub" id="turnSub">—</div></div><div class="eyebrow" id="roundLabel">KOLO 1</div></div><div class="table"><div class="table-label">MAFIA · UNDERWORLD</div><div id="seats" class="seats"></div><div class="center"><div class="pile"><button id="drawPile" class="pile-card">✦</button><div class="pile-label">DOBÍRACÍ</div><div class="pile-count" id="deckCount">— karet</div></div><div class="pile"><div id="discardPile" class="pile-card discard">—</div><div class="pile-label">ODHAZOVACÍ</div><div class="pile-count" id="discardCount">— karet</div></div></div></div><section class="hand-panel panel"><div class="hand-head"><h3>TVÉ KARTY</h3><span class="small" id="handCount">0 karet</span></div><div id="hand" class="hand"></div><div class="modal-actions"><button id="endTurn" class="btn secondary" disabled>UKONČIT TAH</button><button id="rulesBtn" class="btn secondary">PRAVIDLA</button></div></section></main><aside class="side"><div class="sidebox panel"><h3>TVÁ POSTAVA</h3><div id="myCharacter" class="side-char"></div><div id="roleArea" style="margin-top:12px"></div><button id="abilityBtn" class="btn secondary block" disabled>POUŽÍT SCHOPNOST</button><div class="small" id="abilityHint" style="margin-top:7px"></div></div><div class="sidebox panel"><h3>VYBAVENÍ</h3><div id="myGear" class="small">Zatím žádné.</div><h3 style="margin-top:18px">HISTORIE</h3><div id="log" class="log"></div></div></aside></div></section>
@@ -20,6 +20,7 @@ class CloudflareGameSocket {
     this.code = null;
     this.connected = false;
     this.connecting = false;
+    this.devSession = null;
     this.ready = this.checkHealth();
   }
   on(event, fn) { if(!this.handlers.has(event)) this.handlers.set(event,[]); this.handlers.get(event).push(fn); return this; }
@@ -35,11 +36,11 @@ class CloudflareGameSocket {
       this.dispatch('connect_error',err);
     }
   }
-  async openRoomSocket(code, playerId, playerToken) {
-    this.code=code; this.playerId=playerId; this.playerToken=playerToken||this.playerToken; if(this.playerToken){localStorage.setItem("mafia.roomCode",code);localStorage.setItem("mafia.playerToken",this.playerToken);}
+  async openRoomSocket(code, playerId, playerToken, devSession) {
+    this.code=code; this.playerId=playerId; this.playerToken=playerToken||this.playerToken; this.devSession=devSession||this.devSession; if(this.playerToken){localStorage.setItem("mafia.roomCode",code);localStorage.setItem("mafia.playerToken",this.playerToken);}
     if(this.ws) this.ws.close();
     const scheme=location.protocol==='https:'?'wss:':'ws:';
-    const ws=new WebSocket(`${scheme}//${location.host}/ws/${encodeURIComponent(code)}?playerId=${encodeURIComponent(playerId)}&playerToken=${encodeURIComponent(this.playerToken||"")}`);
+    const ws=new WebSocket(`${scheme}//${location.host}/ws/${encodeURIComponent(code)}?playerId=${encodeURIComponent(playerId)}&playerToken=${encodeURIComponent(this.playerToken||"")}${this.devSession?`&devSession=${encodeURIComponent(this.devSession)}`:""}`);
     this.ws=ws; this.connecting=true; this.connected=false;
     ws.onopen=()=>{this.connecting=false;this.connected=true;this.dispatch('connect');};
     ws.onmessage=e=>{let packet;try{packet=JSON.parse(e.data);}catch{return;}this.dispatch(packet.event,packet.payload);};
@@ -71,6 +72,53 @@ class CloudflareGameSocket {
   }
 }
 const socket=new CloudflareGameSocket();
+let devTapCount=0,devTapTimer=null;
+document.querySelector('.brand').style.cursor='default';
+document.querySelector('.brand').addEventListener('click',()=>{
+  devTapCount++;
+  clearTimeout(devTapTimer);
+  devTapTimer=setTimeout(()=>{devTapCount=0;},1300);
+  if(devTapCount>=5){devTapCount=0;openDevLogin();}
+});
+function openDevLogin(){
+ showModal(`<div class="eyebrow">SKRYTÝ PŘÍSTUP</div><h2>Developer login</h2><p class="small">Přístup je ověřený serverem.</p><input id="devUsername" class="field" autocomplete="username" placeholder="Uživatelské jméno"><input id="devPassword" class="field" type="password" autocomplete="current-password" placeholder="Heslo"><div class="modal-actions"><button class="btn" onclick="devLogin()">PŘIHLÁSIT</button><button class="btn secondary" onclick="closeModal()">ZAVŘÍT</button></div>`);
+}
+window.devLogin=async()=>{
+ const username=$('devUsername').value,password=$('devPassword').value;
+ try{
+  const r=await fetch('/api/dev/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username,password})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'Přihlášení se nezdařilo.');
+  socket.devSession=data.token;
+  showModal(`<div class="eyebrow">DEV MODE</div><h2>Vytvořit testovací lobby</h2><p class="small">Vyber počet hráčů. Ostatní místa obsadí testovací hráči, jejichž pohled můžeš přepínat.</p><label class="small">POČET HRÁČŮ</label><select id="devPlayerCount" class="field">${Array.from({length:7},(_,i)=>`<option value="${i+4}">${i+4} hráči</option>`).join('')}</select><div class="modal-actions"><button class="btn" onclick="devCreateLobby()">VYTVOŘIT TESTOVACÍ LOBBY</button><button class="btn secondary" onclick="closeModal()">ZAVŘÍT</button></div>`);
+ }catch(err){toast(err.message);}
+};
+window.devCreateLobby=async()=>{
+ try{
+  const r=await fetch('/api/dev/create',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+socket.devSession},body:JSON.stringify({count:Number($('devPlayerCount').value)})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'Testovací lobby se nepodařilo vytvořit.');
+  closeModal();await socket.openRoomSocket(data.code,data.playerId,data.playerToken,socket.devSession);toast('Testovací lobby vytvořeno: '+data.code);
+ }catch(err){toast(err.message);}
+};
+async function devAction(action,extra={}){
+ if(!socket.devSession||!state?.devMode){toast('Nejsi v testovací místnosti.');return;}
+ const r=await fetch('/api/dev/'+encodeURIComponent(state.code)+'/action',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+socket.devSession},body:JSON.stringify({action,playerId:$('devTargetPlayer')?.value,...extra})});
+ const data=await r.json();if(!r.ok)throw new Error(data.error||'Testovací akce selhala.');return data;
+}
+window.devSwitchView=async()=>{
+ const id=$('devTargetPlayer').value,player=state.players.find(p=>p.id===id);if(!player)return;
+ await socket.openRoomSocket(state.code,id,socket.playerToken,socket.devSession);closeModal();toast('Nyní ovládáš: '+player.name);
+};
+window.devSetRole=async()=>{try{await devAction('set-role',{role:$('devRole').value});toast('Role změněna.');}catch(e){toast(e.message);}};
+window.devSetCharacter=async()=>{try{await devAction('set-character',{characterName:$('devCharacter').value});toast('Postava změněna.');}catch(e){toast(e.message);}};
+window.devAddCard=async()=>{try{await devAction('add-card',{cardName:$('devCard').value});toast('Karta přidána do ruky.');}catch(e){toast(e.message);}};
+window.devSetHealth=async()=>{try{await devAction('set-health',{hp:Number($('devHealth').value)});toast('Životy upraveny.');}catch(e){toast(e.message);}};
+window.devReset=async()=>{if(!confirm('Restartovat partii ve stejné testovací místnosti?'))return;try{await devAction('reset');toast('Testovací partie restartována.');closeModal();}catch(e){toast(e.message);}};
+window.openDevPanel=()=>{
+ if(!state?.devMode||!socket.devSession)return;
+ const players=state.players,me=currentPlayer();
+ showModal(`<div class="eyebrow">MAFIA: UNDERWORLD · TESTOVACÍ NÁSTROJE</div><h2>Developer panel</h2><label class="small">OVLÁDANÝ HRÁČ</label><select id="devTargetPlayer" class="field">${players.map(p=>`<option value="${p.id}" ${p.isYou?'selected':''}>${esc(p.name)}${p.isBot?' · TEST':' · TY'}</option>`).join('')}</select><button class="btn secondary block" onclick="devSwitchView()">PŘEPNOUT POHLED HRÁČE</button><div class="divider" style="height:1px;background:#604936;margin:14px 0"></div><label class="small">NASTAVIT ROLI</label><select id="devRole" class="field">${['Don','Pravá ruka','Člen rodiny','Detektiv','Inspektor','Informátor','Nájemný vrah'].map(x=>`<option>${x}</option>`).join('')}</select><button class="btn secondary block" onclick="devSetRole()">NASTAVIT ROLI</button><label class="small">NASTAVIT POSTAVU</label><select id="devCharacter" class="field">${gameCharacters.map(c=>`<option value="${esc(c[0])}">${esc(c[0])}</option>`).join('')}</select><button class="btn secondary block" onclick="devSetCharacter()">NASTAVIT POSTAVU</button><label class="small">PŘIDAT KARTU DO RUKY</label><select id="devCard" class="field">${gameCardDefs.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}</select><button class="btn secondary block" onclick="devAddCard()">PŘIDAT KARTU</button><label class="small">ŽIVOTY (0–20)</label><input id="devHealth" class="field" type="number" min="0" max="20" value="${me?.hp||4}"><button class="btn secondary block" onclick="devSetHealth()">NASTAVIT ŽIVOTY</button><div class="modal-actions"><button class="btn danger" onclick="devReset()">RESTARTOVAT PARTII</button><button class="btn secondary" onclick="closeModal()">ZAVŘÍT</button></div>`);
+};
+
 let state=null,roomCode=null,roleShown=false,lastState=null;const {characters:gameCharacters,cardDefs:gameCardDefs}=window.GAME_DATA;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2400)}
@@ -119,7 +167,7 @@ $('joinBtn').onclick=()=>{
  $('joinBtn').disabled=true;socket.emit('lobby:join',{name,code});
  setTimeout(()=>{if(!state&&socket.connected)$('joinBtn').disabled=false;},2500);
 };
-$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);toast('Kód místnosti zkopírován.')}catch{toast('Kód: '+roomCode)}};$('readyBtn').onclick=()=>socket.emit('lobby:ready');$('startBtn').onclick=()=>socket.emit('game:start');$('leaveBtn').onclick=()=>{socket.emit('lobby:leave');localStorage.removeItem('mafia.roomCode');localStorage.removeItem('mafia.playerToken');state=null;$('roomScreen').classList.add('hidden');$('lobbyScreen').classList.remove('hidden')};$('drawPile').onclick=()=>{if(state?.game?.phase==='draw'&&currentPlayer()?.isYou){animateDraw();setTimeout(animateDraw,140);socket.emit('game:draw')}};$('endTurn').onclick=()=>socket.emit('turn:end');$('rulesBtn').onclick=openRules;
+$('devPanelBtn').onclick=openDevPanel;\n$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);toast('Kód místnosti zkopírován.')}catch{toast('Kód: '+roomCode)}};$('readyBtn').onclick=()=>socket.emit('lobby:ready');$('startBtn').onclick=()=>socket.emit('game:start');$('leaveBtn').onclick=()=>{socket.emit('lobby:leave');localStorage.removeItem('mafia.roomCode');localStorage.removeItem('mafia.playerToken');state=null;$('roomScreen').classList.add('hidden');$('lobbyScreen').classList.remove('hidden')};$('drawPile').onclick=()=>{if(state?.game?.phase==='draw'&&currentPlayer()?.isYou){animateDraw();setTimeout(animateDraw,140);socket.emit('game:draw')}};$('endTurn').onclick=()=>socket.emit('turn:end');$('rulesBtn').onclick=openRules;
 
 let wakeLockHandle=null;
 async function requestGameWakeLock(){try{if('wakeLock'in navigator&&!wakeLockHandle&&document.visibilityState==='visible'&&state?.status==='playing'){wakeLockHandle=await navigator.wakeLock.request('screen');wakeLockHandle.addEventListener('release',()=>{wakeLockHandle=null;});}}catch(err){console.debug('Wake Lock unavailable',err);}}
@@ -127,7 +175,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('pointerdown',()=>requestGameWakeLock(),{passive:true});
 
 function currentPlayer(){return state?.players?.find(p=>p.isYou)}function isMyTurn(){return state?.game&&state.game.turnPlayerId===currentPlayer()?.id}
-function render(){if(!state)return;$('lobbyScreen').classList.add('hidden');if(state.status==='lobby'){$('roomScreen').classList.remove('hidden');$('gameScreen').classList.add('hidden');renderLobby();return;}if(state.status==='character-select'){$('roomScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');renderCharacterSelect();return;}if(state.status==='playing'&&lastState?.status!=='playing')closeModal();$('roomScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');renderGame();}
+function render(){$('devPanelBtn').classList.toggle('hidden',!(socket.devSession&&state?.devMode));if(!state)return;$('lobbyScreen').classList.add('hidden');if(state.status==='lobby'){$('roomScreen').classList.remove('hidden');$('gameScreen').classList.add('hidden');renderLobby();return;}if(state.status==='character-select'){$('roomScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');renderCharacterSelect();return;}if(state.status==='playing'&&lastState?.status!=='playing')closeModal();$('roomScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');renderGame();}
 function renderLobby(){ $('roomCode').textContent=state.code;$('lobbyPlayers').innerHTML=state.players.map(p=>`<div class="lobby-player"><span class="dot ${p.ready?'ready':''}"></span><strong>${esc(p.name)}</strong><span class="small">${p.isHost?'ZAKLADATEL':p.ready?'PŘIPRAVEN':'ČEKÁ'}</span></div>`).join('');$('lobbyCount').textContent=`${state.players.length}/10 hráčů · ke spuštění jsou potřeba alespoň 4`;$('readyBtn').textContent=currentPlayer()?.ready?'ZRUŠIT PŘIPRAVENOST':'PŘIPRAVEN';$('startBtn').disabled=!currentPlayer()?.isHost||state.players.length<4||state.players.some(p=>!p.ready&&!p.isHost);$('startBtn').textContent=state.players.length<4?'ČEKEJ NA HRÁČE':'SPUSTIT HRU';}
 function renderCharacterSelect(){const me=currentPlayer();if(me?.character){showModal(`<div class="eyebrow">VÝBĚR POSTAV</div><h2>Čeká se na ostatní hráče</h2><p class="small">Tvoje postava: ${esc(me.character.name)}. Jakmile si vyberou všichni, rozdají se karty.</p><div class="player-list">${state.players.map(p=>`<div class="lobby-player"><span class="dot ${p.character?'ready':''}"></span><strong>${esc(p.name)}</strong><span class="small">${p.character?'VYBRÁNO':'VYBÍRÁ'}</span></div>`).join('')}</div>`);return;}const choices=state.game?.characterChoices||[];showModal(`<div class="eyebrow">VÝBĚR POSTAVY · 1 ZE 3</div><h2>Vyber si svou postavu</h2><p class="small">Každá postava může být v partii pouze jednou.</p><div class="choices">${choices.map(c=>`<button class="choice" onclick="chooseCharacter('${esc(c[0])}')"><img src="/assets/characters/character-${String(gameCharacters.findIndex(x=>x[0]===c[0])+1).padStart(2,'0')}.webp"><b>${esc(c[0])}</b><span class="small">${c[1]} životy · ${esc(c[2])}</span><p>${esc(c[3])}</p></button>`).join('')}</div>`);}
 window.chooseCharacter=name=>socket.emit('character:choose',{characterName:name});
