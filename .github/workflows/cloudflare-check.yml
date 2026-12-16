@@ -20,3 +20,10 @@ jobs:
           node-version: 22
       - name: Validate Cloudflare Worker bundle
         run: npx --yes wrangler@4 deploy --dry-run
+      - name: Run multiplayer smoke test
+        shell: bash
+        run: |
+          npx --yes wrangler@4 dev --ip 127.0.0.1 --port 8787 > /tmp/wrangler.log 2>&1 &
+          WRANGLER_PID=$!
+          trap 'kill $WRANGLER_PID 2>/dev/null || true' EXIT
+          node .github/scripts/smoke-test.mjs
