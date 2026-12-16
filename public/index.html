@@ -7,7 +7,7 @@
 @media(max-width:620px){.app{padding:10px}.lobby-grid{grid-template-columns:1fr;padding:12px}.hero{padding:24px 12px 10px}.table{min-height:540px;border-width:7px;border-radius:100px;padding:12px}.table:before{inset:12px}.seats{inset:44px 4px 42px}.seat{width:104px;min-height:92px;padding:6px;border-radius:9px}.portrait{width:32px;height:38px}.sname{font-size:9px}.srole,.seatmeta,.gear{font-size:8px}.hearts{font-size:10px;margin-top:4px}.center{width:53%;gap:8px;padding:9px;border-radius:12px;top:52%}.pile-card{width:52px;height:76px;font-size:17px}.pile-label,.pile-count{font-size:7px}.turnbar{padding:10px}.side{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.choice{display:grid;grid-template-columns:90px 1fr;align-items:start}.choice img{grid-row:span 4;width:90px;height:120px}.card{flex-basis:104px;min-height:145px}.topbar{margin-bottom:10px}}
 </style></head><body><div class="app">
 <header class="topbar"><div class="brand">MAFIA: UNDERWORLD<small>THE ONLINE UNDERWORLD</small></div><div class="status" id="connection">PŘIPOJOVÁNÍ…</div></header>
-<section id="lobbyScreen" class="lobby-wrap panel"><div class="hero"><div class="eyebrow">A GAME OF TRUST & BETRAYAL</div><h1>VSTUP DO PODSVĚTÍ</h1><p>Vytvoř soukromou místnost nebo se připoj ke svým přátelům pomocí kódu. Žádní boti. Jen skuteční hráči.</p></div><div class="lobby-grid"><div class="lobby-card"><h2>VYTVOŘIT MÍSTNOST</h2><input id="createName" class="field" maxlength="18" placeholder="Tvoje přezdívka"><button id="createBtn" class="btn block">VYTVOŘIT LOBBY</button><p class="small">Zakladatel místnosti může spustit hru, až budou připraveni všichni hráči.</p></div><div class="lobby-card"><h2>PŘIPOJIT SE POMOCÍ KÓDU</h2><input id="joinName" class="field" maxlength="18" placeholder="Tvoje přezdívka"><input id="joinCode" class="field" maxlength="5" placeholder="KÓD MÍSTNOSTI" style="text-transform:uppercase;letter-spacing:5px;text-align:center"><button id="joinBtn" class="btn secondary block">PŘIPOJIT SE</button><p class="small">Místnosti podporují 4 až 10 skutečných hráčů.</p></div></div></section>
+<section id="lobbyScreen" class="lobby-wrap panel"><div class="hero"><div class="eyebrow">A GAME OF TRUST & BETRAYAL</div><h1>VSTUP DO PODSVĚTÍ</h1><p>Vytvoř soukromou místnost nebo se připoj ke svým přátelům pomocí kódu. Žádní boti. Jen skuteční hráči.</p></div><div class="lobby-grid"><div class="lobby-card"><h2>VYTVOŘIT MÍSTNOST</h2><input id="createName" class="field" maxlength="18" placeholder="Tvoje přezdívka"><button id="createBtn" class="btn block">VYTVOŘIT LOBBY</button><p class="small">Zakladatel místnosti může spustit hru, až budou připraveni všichni hráči.</p></div><div class="lobby-card"><h2>PŘIPOJIT SE POMOCÍ KÓDU</h2><input id="joinName" class="field" maxlength="18" placeholder="Tvoje přezdívka"><input id="joinCode" class="field" maxlength="5" placeholder="KÓD MÍSTNOSTI" style="text-transform:uppercase;letter-spacing:5px;text-align:center"><button id="joinBtn" class="btn secondary block">PŘIPOJIT SE</button><p class="small">Místnosti podporují 4 až 10 skutečných hráčů.</p><button id="lobbyRulesBtn" class="btn secondary block" onclick="openRules()">PŘEČÍST PRAVIDLA A ROLE</button></div></div></section>
 <section id="roomScreen" class="lobby-wrap panel hidden"><div class="hero"><div class="eyebrow">SOUKROMÁ HERNÍ MÍSTNOST</div><h1 style="font-size:clamp(28px,5vw,48px)">ČEKEJ NA POSÁDKU</h1><p>Pošli kód ostatním hráčům. Jakmile budou všichni připraveni, zakladatel může spustit partii.</p></div><div class="lobby-card" style="max-width:600px;margin:auto"><div class="small" style="text-align:center">KÓD MÍSTNOSTI</div><div class="room-code" id="roomCode">-----</div><button id="copyCode" class="btn secondary block">ZKOPÍROVAT KÓD</button><div class="player-list" id="lobbyPlayers"></div><div class="small" id="lobbyCount"></div><div class="modal-actions"><button id="readyBtn" class="btn secondary" style="flex:1">PŘIPRAVEN</button><button id="startBtn" class="btn" style="flex:1" disabled>SPUSTIT HRU</button><button id="leaveBtn" class="btn danger">ODEJÍT</button></div></div></section>
 <section id="gameScreen" class="hidden"><div class="game-layout"><main class="game-main"><div class="turnbar panel"><div><div class="turn-title" id="turnTitle">Čeká se na hru</div><div class="turn-sub" id="turnSub">—</div></div><div class="eyebrow" id="roundLabel">KOLO 1</div></div><div class="table"><div class="table-label">MAFIA · UNDERWORLD</div><div id="seats" class="seats"></div><div class="center"><div class="pile"><button id="drawPile" class="pile-card">✦</button><div class="pile-label">DOBÍRACÍ</div><div class="pile-count" id="deckCount">— karet</div></div><div class="pile"><div id="discardPile" class="pile-card discard">—</div><div class="pile-label">ODHAZOVACÍ</div><div class="pile-count" id="discardCount">— karet</div></div></div></div><section class="hand-panel panel"><div class="hand-head"><h3>TVÉ KARTY</h3><span class="small" id="handCount">0 karet</span></div><div id="hand" class="hand"></div><div class="modal-actions"><button id="endTurn" class="btn secondary" disabled>UKONČIT TAH</button><button id="rulesBtn" class="btn secondary">PRAVIDLA</button></div></section></main><aside class="side"><div class="sidebox panel"><h3>TVÁ POSTAVA</h3><div id="myCharacter" class="side-char"></div><div id="roleArea" style="margin-top:12px"></div><button id="abilityBtn" class="btn secondary block" disabled>POUŽÍT SCHOPNOST</button><div class="small" id="abilityHint" style="margin-top:7px"></div></div><div class="sidebox panel"><h3>VYBAVENÍ</h3><div id="myGear" class="small">Zatím žádné.</div><h3 style="margin-top:18px">HISTORIE</h3><div id="log" class="log"></div></div></aside></div></section>
 </div><div id="modalBack" class="modalback hidden"><div id="modal" class="modal panel"></div></div><div id="toast" class="toast hidden"></div><script src="/game-data.js"></script><script>
@@ -126,5 +126,86 @@ function renderDefense(){const g=state.game,me=currentPlayer(),options=g.pending
 window.defend=(mode,cardId)=>{closeModal();$('modal').dataset.kind='';socket.emit('defense:respond',{mode,cardId});};
 function animateCard(from,to,label){if(!from||!to)return;const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),el=document.createElement('div');el.className='flight';el.textContent=label||'✦';el.style.left=a.left+'px';el.style.top=a.top+'px';el.style.width=a.width+'px';el.style.height=a.height+'px';document.body.appendChild(el);const dx=b.left-a.left,dy=b.top-a.top;const anim=el.animate([{transform:'translate(0,0) rotate(0) scale(1)',opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(10deg) scale(.45)`,opacity:.2}],{duration:650,easing:'cubic-bezier(.18,.72,.18,1)'});anim.onfinish=()=>el.remove();}
 function animateDraw(){const a=$('drawPile').getBoundingClientRect(),b=$('hand').getBoundingClientRect(),el=document.createElement('div');el.className='flight';el.textContent='✦';el.style.left=a.left+'px';el.style.top=a.top+'px';document.body.appendChild(el);el.animate([{transform:'translate(0,0) rotateY(0)',opacity:1},{transform:`translate(${b.left-a.left}px,${b.top-a.top}px) rotateY(360deg) scale(.55)`,opacity:.2}],{duration:700,easing:'cubic-bezier(.18,.72,.18,1)'}).onfinish=()=>el.remove();}
-function openRules(){showModal(`<div class="eyebrow">PRAVIDLA</div><h2>Základní průběh hry</h2><p class="small">Mafie vítězí, pokud vyřadí všechny vyšetřovatele. Vyšetřovatelé vítězí vyřazením Dona. Don je veřejný, ostatní role jsou tajné.</p><p class="small">Na začátku tahu si dobereš dvě karty. Poté můžeš zahrávat karty, použít aktivní schopnost a na konci tahu odhodíš karty nad limit životů. Útok vyvolá obrannou reakci cílového hráče. Vzdálenost se počítá mezi živými hráči; zbraň určuje dosah.</p><button class="btn secondary" onclick="closeModal()">ZAVŘÍT</button>`)}
+function openRules(){showModal(`
+<div class="eyebrow">MAFIA: UNDERWORLD · PŘÍRUČKA</div>
+<h2>Pravidla hry</h2>
+<p class="small" style="line-height:1.65">Mafia: Underworld je skrytá týmová karetní hra inspirovaná principy her s tajnými rolemi, přestřelkami a vybavením. Každý hráč má tajnou roli a veřejnou postavu. Role určuje tým a vítězný cíl; schopnost postavy je samostatná.</p>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">1. Týmy a role</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+ <div style="background:#28191b;border:1px solid #87474a;border-radius:10px;padding:12px">
+  <b style="color:#e59b91">MAFIE</b>
+  <p class="small"><b>Don</b> – vůdce mafie. Jeho identita je veřejná. Začíná s jedním bonusovým životem navíc. Mafie vyhraje, pokud vyřadí všechny vyšetřovatele.</p>
+  <p class="small"><b>Pravá ruka</b> – nejbližší Donův spolupracovník. Tajně patří k mafii a pomáhá chránit Dona a odstranit vyšetřovatele.</p>
+  <p class="small"><b>Člen rodiny</b> – člen mafiánské rodiny. Hraje za mafii a pomáhá jí přežít a vyřadit vyšetřovatele.</p>
+ </div>
+ <div style="background:#172820;border:1px solid #47775b;border-radius:10px;padding:12px">
+  <b style="color:#9ed4a8">VYŠETŘOVATELÉ</b>
+  <p class="small"><b>Detektiv</b> – patří k týmu vyšetřovatelů. Jeho cílem je odhalit a vyřadit Dona a zastavit mafii.</p>
+  <p class="small"><b>Inspektor</b> – zkušený člen vyšetřovacího týmu. Pomáhá ostatním vyšetřovatelům dostat mafii.</p>
+  <p class="small"><b>Informátor</b> – získává informace a podporuje vyšetřovatele v boji proti mafii.</p>
+ </div>
+</div>
+<p class="small" style="line-height:1.6"><b>Tajné identity:</b> Don je jediná role veřejná od začátku. Ostatní hráči vidí pouze svou vlastní roli; spoluhráči v týmu se automaticky neodhalují. Po vyřazení se role hráče neodhaluje.</p>
+<p class="small" style="line-height:1.6"><b>Důležité:</b> role sama o sobě neurčuje speciální herní schopnost. Speciální schopnosti má tvoje vybraná postava a najdeš je v panelu „Tvá postava“.</p>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">Počet rolí podle hráčů</h3>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left">
+ <thead><tr style="color:var(--gold2)"><th style="padding:7px;border-bottom:1px solid #76583e">Hráči</th><th style="padding:7px;border-bottom:1px solid #76583e">Mafie</th><th style="padding:7px;border-bottom:1px solid #76583e">Vyšetřovatelé</th></tr></thead>
+ <tbody>
+ <tr><td style="padding:7px">4</td><td>Don, Pravá ruka</td><td>Detektiv, Informátor</td></tr>
+ <tr><td style="padding:7px">5</td><td>Don, Pravá ruka</td><td>2× Detektiv, Informátor</td></tr>
+ <tr><td style="padding:7px">6</td><td>Don, Pravá ruka, 2× Člen rodiny</td><td>Detektiv, Informátor</td></tr>
+ <tr><td style="padding:7px">7</td><td>Don, Pravá ruka, 2× Člen rodiny</td><td>2× Detektiv, Informátor</td></tr>
+ <tr><td style="padding:7px">8</td><td>Don, Pravá ruka, 3× Člen rodiny</td><td>2× Detektiv, Informátor</td></tr>
+ <tr><td style="padding:7px">9</td><td>Don, Pravá ruka, 3× Člen rodiny</td><td>2× Detektiv, Inspektor, Informátor</td></tr>
+ <tr><td style="padding:7px">10</td><td>Don, Pravá ruka, 4× Člen rodiny</td><td>2× Detektiv, Inspektor, Informátor</td></tr>
+ </tbody>
+</table></div>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">2. Příprava partie</h3>
+<ul class="small" style="line-height:1.75;padding-left:19px">
+ <li>Hraje 4 až 10 skutečných hráčů. Protihráči nejsou doplňováni boty.</li>
+ <li>Server tajně rozdá role podle počtu hráčů. Don se zobrazí všem, ostatní role zůstávají tajné.</li>
+ <li>Každý hráč dostane nabídku tří postav a jednu si vybere. Stejná postava nemůže být ve hře dvakrát.</li>
+ <li>Po výběru postavy hráč získá její počet životů. Don dostane navíc jeden bonusový život; po jeho ztrátě jej nelze znovu vyléčit.</li>
+ <li>Každý hráč začíná se čtyřmi kartami. Některé postavy mohou počáteční počet upravit.</li>
+</ul>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">3. Průběh tahu</h3>
+<ol class="small" style="line-height:1.75;padding-left:19px">
+ <li><b>Dobírání:</b> na začátku tahu si hráč běžně dobere dvě karty. Schopnosti postav a některé efekty mohou počet změnit.</li>
+ <li><b>Akce:</b> hráč může zahrávat karty, vykládat zbraně a vybavení a použít dostupnou aktivní schopnost své postavy.</li>
+ <li><b>Obrana:</b> když je hráč napaden, dostane možnost reagovat obrannou kartou. Pokud se neubrání, ztratí život.</li>
+ <li><b>Konec tahu:</b> hráč ukončí tah. V ruce si může ponechat nejvýše tolik karet, kolik má aktuálně životů; Trezor tento limit zvyšuje o jednu kartu.</li>
+</ol>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">4. Útok, vzdálenost a vybavení</h3>
+<ul class="small" style="line-height:1.75;padding-left:19px">
+ <li>V jednom tahu lze běžně zahrát pouze jednu útočnou kartu.</li>
+ <li>Bez zbraně je základní dostřel 1. Zbraň určuje, na jakou vzdálenost můžeš útočit.</li>
+ <li>Vzdálenost se počítá po kruhu mezi živými hráči. Vyřazení hráči se do ní nepočítají.</li>
+ <li>Únikové auto zvyšuje vzdálenost při útocích o 1. Zbraň nemění vzdálenost pro taktické karty, pokud jejich text neurčuje jinak.</li>
+ <li>Můžeš mít pouze jednu zbraň. Nová zbraň nahradí předchozí. Každý druh ostatního vybavení můžeš mít nejvýše jednou.</li>
+ <li>Neprůstřelná vesta a osobní strážce automaticky zruší první útok proti tobě v každém kole, pokud jejich ochrana ještě nebyla použita.</li>
+</ul>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">5. Životy a vyřazení</h3>
+<ul class="small" style="line-height:1.75;padding-left:19px">
+ <li>Zásah obvykle ubere jeden život. Léčení nikdy nepřekročí běžné maximum postavy; bonusový život Dona se po ztrátě neobnovuje.</li>
+ <li>Při dosažení nuly je hráč vyřazen. Jeho karty z ruky i vybavení se odhodí a jeho role zůstává skrytá.</li>
+ <li>Některé schopnosti postav mohou ztrátu života zmírnit nebo hráče zachránit. Vždy se řiď textem schopnosti.</li>
+ <li>Když dojde dobírací balíček, odhazovací balíček se zamíchá a vytvoří nový.</li>
+</ul>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">6. Vítězství</h3>
+<div style="background:#171214;border:1px solid #76583e;border-radius:10px;padding:12px">
+ <p class="small"><b style="color:#e59b91">Vyhrává mafie:</b> když je Don vyřazen, vyšetřovatelé prohrávají; mafie vítězí pouze tehdy, pokud Don zůstává naživu a všichni vyšetřovatelé jsou vyřazeni.</p>
+ <p class="small"><b style="color:#9ed4a8">Vyhrávají vyšetřovatelé:</b> když je Don vyřazen nebo když jsou vyřazeni všichni členové mafie.</p>
+</div>
+<h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">7. Typy karet</h3>
+<ul class="small" style="line-height:1.75;padding-left:19px">
+ <li><b>Útok:</b> přímé útoky na hráče v dostřelu.</li>
+ <li><b>Obrana:</b> reakce, která může zrušit příchozí útok.</li>
+ <li><b>Zbraně:</b> trvalé vybavení určující dostřel.</li>
+ <li><b>Vybavení:</b> trvalé bonusy, například ochrana, změna vzdálenosti nebo větší limit ruky.</li>
+ <li><b>Taktika a speciální karty:</b> krádeže, výměny, dobírání, léčení a další jednorázové efekty.</li>
+ <li><b>Události:</b> mění situaci u stolu a mohou ovlivnit více hráčů najednou.</li>
+</ul>
+<p class="small" style="line-height:1.6;color:var(--gold2)">Tip: Neprozrazuj svou roli. Sleduj, koho ostatní chrání, na koho útočí a komu pomáhají. Ve hře může být důležité i to, komu ostatní věří.</p>
+<div class="modal-actions"><button class="btn secondary" onclick="closeModal()">ZAVŘÍT PRAVIDLA</button></div>
+`)}
 </script></body></html>
