@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "build": "echo Cloudflare Worker uses Wrangler configuration; no separate build step is required.",
+    "build": "echo \"Cloudflare Worker build: Wrangler handles bundling during deploy\"",
     "cf:dev": "wrangler dev --config wrangler.toml",
     "cf:deploy": "wrangler deploy --config wrangler.toml"
   },
