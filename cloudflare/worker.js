@@ -2,7 +2,7 @@ import { createPlayer, publicRoomState, handleGameEvent } from "./game-engine.js
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
-function b64url(bytes) { let binary=""; for (const b of bytes) binary+=String.fromCharCode(b); return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,""); }
+function b64url(bytes) { let binary=""; for (const b of bytes) binary+=String.fromCharCode(b); return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); }
 function unb64url(value) { const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(raw,c=>c.charCodeAt(0)); }
 async function signDevPayload(payload, secret) {
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -21,7 +21,7 @@ async function verifyDevToken(token, secret) {
   } catch { return false; }
 }
 async function devAuthorized(request, env) {
-  const token=request.headers.get("authorization")?.replace(/^Bearer\\s+/i,"")||new URL(request.url).searchParams.get("devSession");
+  const token=request.headers.get("authorization")?.replace(/^Bearer\s+/i,"")||new URL(request.url).searchParams.get("devSession");
   return verifyDevToken(token,env.DEV_SECRET);
 }
 function roomCode() { const bytes = new Uint8Array(5); crypto.getRandomValues(bytes); return Array.from(bytes, b => ALPHABET[b % ALPHABET.length]).join(""); }
