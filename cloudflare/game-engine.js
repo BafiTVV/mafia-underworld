@@ -65,13 +65,13 @@ function beginTurn(g){const p=g.players[g.turn];if(!p?.alive){nextTurn(g);return
 function nextTurn(g){if(g.phase==='finished')return;let loops=0;do{g.turn=(g.turn+1)%g.players.length;if(g.turn===0)g.round++;}while(!g.players[g.turn].alive&&loops++<g.players.length);g.players.forEach(p=>{if(p.used.vestRound!==g.round){p.used.vest=false;p.used.guard=false;p.used.vestRound=g.round;}});beginTurn(g);}
 function cardPlay(room,p,cardId,targetId,payload={}){
  const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď není tvůj tah.');
- const c=p.hand.find(x=>x.id===cardId);if(!c)throw Error('Tuto kartu nemáš v ruce.');
+ let c=p.hand.find(x=>x.id===cardId);if(!c)throw Error('Tuto kartu nemáš v ruce.');
  const target=g.players.find(x=>x.id===targetId&&x.alive&&x.id!==p.id);
  if(c.kind==='execution'||c.kind==='ambush'){
   if(g.calmUntil!==null)throw Error('Útoky jsou dočasně zakázány.');
   if(g.attackUsed&&weapon(p).kind!=='weaponTommy')throw Error('V tomto tahu už jsi zaútočil.');if(g.attackUsed&&weapon(p).kind==='weaponTommy'){if(p.hand.length<2)throw Error('Na další výstřel potřebuješ kartu jako munici.');const ammo=p.hand.find(x=>x.id!==c.id);if(ammo)discard(g,p,ammo);}
   if(!target)throw Error('Vyber platný cíl.');
-  const range=weapon(p).range+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&weapon(p).range===1?1:0);if(distance(g,p,target)>range)throw Error('Cíl je mimo dostřel.');
+  const range=weapon(p).range+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&weapon(p).kind.startsWith('weapon')&&weapon(p).range===1?1:0);if(distance(g,p,target)>range)throw Error('Cíl je mimo dostřel.');
   if(p.role==='Nájemný vrah'&&target.role==='Don'&&living(g).length>2)throw Error('Nájemný vrah může Dona napadnout až v souboji jeden na jednoho.');
   discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind,damage:(weapon(p).kind==='weaponSniper'&&p.playedThisTurn===0?2:1)+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&distance(g,p,target)===1&&!target.equipment.length?1:0),noDodge:p.character?.[0]==='Vito “Řezník” Moretti'&&c.kind==='execution'&&p.playedThisTurn===0};g.phase='defense';
   log(g,p.name+' zahrál '+c.name+' proti hráči '+target.name+'.');
@@ -97,7 +97,7 @@ function defend(room,p,mode,cardId){
  const attack=g.pending,attacker=g.players.find(x=>x.id===attack.attackerId);
  if(mode==='redirect'){if(p.id===attack.targetId||p.character?.[0]!=='Marco Russo'||!p.alive||p.used.marcoRound===g.round)throw Error('Nemůžeš převzít tento útok.');p.used.marcoRound=g.round;attack.targetId=p.id;log(g,p.name+' převzal útok díky schopnosti Ochránce.');return;}
  if(attack.targetId!==p.id)throw Error('Tento útok není namířen na tebe.');
- if(mode==='card'){const c=p.hand.find(x=>x.id===cardId&&(['dodge','falseTrail'].includes(x.kind)||(p.character?.[0]==='Frankie “Kulomet” Castellano'&&x.kind==='execution')||(p.character?.[0]==='“Teflonový” Johnny Rizzo'&&x.group==='blue')));if(!c)throw Error('Vybraná obranná karta není v ruce.');if(attack.noDodge&&c.kind==='dodge')throw Error('Tento útok nelze zrušit Úhybem do stínu.');discard(g,p,c);g.pending=null;g.phase='action';if(c.kind==='falseTrail'&&attacker?.hand.length){const lost=attacker.hand.splice(Math.floor(Math.random()*attacker.hand.length),1)[0];g.discard.push(lost);}log(g,p.name+' se ubránil kartou '+c.name+'.');}
+ if(mode==='card'){const c=p.hand.find(x=>x.id===cardId&&(['dodge','falseTrail'].includes(x.kind)||(p.character?.[0]==='Frankie “Kulomet” Castellano'&&x.kind==='execution')||(p.character?.[0]==='“Teflonový” Johnny Rizzo'&&['blue','weapon'].includes(x.group))));if(!c)throw Error('Vybraná obranná karta není v ruce.');if(attack.noDodge&&c.kind==='dodge')throw Error('Tento útok nelze zrušit Úhybem do stínu.');discard(g,p,c);g.pending=null;g.phase='action';if(c.kind==='falseTrail'&&attacker?.hand.length){const lost=attacker.hand.splice(Math.floor(Math.random()*attacker.hand.length),1)[0];g.discard.push(lost);}log(g,p.name+' se ubránil kartou '+c.name+'.');}
  else if(mode==='take'){g.pending=null;g.phase='action';const result=applyDamage(g,attacker,p,{...attack.card,damage:attack.damage,weaponKind:attack.weaponKind,ignoreEquipment:!!attack.unblockableEquipment});log(g,result==='blocked'?p.name+' útok zrušil vybavením.':p.name+' se nebránil.');}
  else throw Error('Neplatná obranná volba.');winCheck(g);
 }
