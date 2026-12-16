@@ -23,7 +23,7 @@ export default {
     }
 
     const wsMatch = url.pathname.match(/^\/ws\/([A-Z0-9]{5})$/);
-    if (wsMatch) return env.ROOMS.get(env.ROOMS.idFromName(wsMatch[1])).fetch(request);
+    if (wsMatch) return env.ROOMS.get(env.ROOMS.idFromName(wsMatch[1])).fetch(new Request("https://room.internal/ws" + url.search, request));
     const joinMatch = url.pathname.match(/^\/api\/lobby\/([A-Z0-9]{5})\/join$/);
     if (joinMatch && request.method === "POST") {
       return env.ROOMS.get(env.ROOMS.idFromName(joinMatch[1])).fetch(new Request("https://room.internal/join", request));
