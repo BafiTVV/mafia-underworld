@@ -78,10 +78,8 @@ function setConnectionLabel(text){$('connection').textContent=text;}
 socket.on('connect',()=>{
  setConnectionLabel('PŘIPOJENO');
  $('createBtn').disabled=false;$('joinBtn').disabled=false;
- console.info('[MAFIA] Socket.IO connected:',socket.id,'transport:',socket.io.engine.transport.name);
+ console.info('[MAFIA] Cloudflare WebSocket connected.');
 });
-socket.io.on('reconnect_attempt',n=>{setConnectionLabel('PŘIPOJOVÁNÍ…');console.info('[MAFIA] reconnect attempt',n);});
-socket.io.on('reconnect',()=>setConnectionLabel('PŘIPOJENO'));
 socket.on('disconnect',reason=>{setConnectionLabel('ODPOJENO');$('createBtn').disabled=true;$('joinBtn').disabled=true;toast('Spojení se serverem bylo přerušeno. Zkontroluj, zda běží npm start.');});
 socket.on('connect_error',err=>{
  setConnectionLabel('CHYBA SPOJENÍ');
