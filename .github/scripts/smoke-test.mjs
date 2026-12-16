@@ -65,12 +65,12 @@ function connect(code, playerId) {
 
 await until(async () => (await fetch(base + "/health")).ok, "Worker health");
 const page = await (await fetch(base + "/")).text();
-const inlineScript = [...page.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].at(-1)?.[1];
+const inlineScript = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
 assert.ok(inlineScript, "The browser client script should be present");
 new Script(inlineScript, { filename: "public/index.html:inline-script" });
 const browserData = await (await fetch(base + "/game-data.js")).text();
 new Script(browserData, { filename: "public/game-data.js" });
-assert.match(browserData, /window\\.GAME_DATA\\s*=/, "Browser game data should use the global export");
+assert.match(browserData, /window\.GAME_DATA\s*=/, "Browser game data should use the global export");
 
 const created = await post("/api/lobby/create", { name: "SmokeHost" });
 const clients = [];
