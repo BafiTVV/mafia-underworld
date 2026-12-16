@@ -1,4 +1,5 @@
 import { createPlayer, publicRoomState, handleGameEvent } from "./game-engine.js";
+import { cardDefs, characters, roles } from "./game-data.js";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
@@ -108,6 +109,47 @@ export class RoomDurableObject {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/dev-create" && request.method === "POST") {
+      if(await this.ctx.storage.get("room"))return json({error:"Místnost už existuje."},409);
+      const body=await request.json().catch(()=>({}));
+      const count=Math.max(4,Math.min(10,Number(body.count)||4));
+      const host=createPlayer(crypto.randomUUID(),"Baf");
+      host.token=crypto.randomUUID();
+      const players=[host];
+      for(let i=2;i<=count;i++){const bot=createPlayer(crypto.randomUUID(),"Testovací hráč "+i);bot.isBot=true;bot.ready=true;players.push(bot);}
+      const room={code:body.code,hostId:host.id,status:"lobby",players,devMode:true,createdAt:Date.now()};
+      await this.ctx.storage.put("room",room);
+      return json({code:room.code,playerId:host.id,playerToken:host.token},201);
+    }
+    if (url.pathname === "/dev-action" && request.method === "POST") {
+      const room=await this.ctx.storage.get("room");
+      if(!room||!room.devMode)return json({error:"Toto není testovací místnost."},404);
+      const body=await request.json().catch(()=>({}));
+      const target=room.players.find(p=>p.id===body.playerId);
+      if(body.action==="reset"||body.action==="restart"){
+        for(const p of room.players){const id=p.id,name=p.name,token=p.token,isBot=!!p.isBot,ready=isBot;Object.assign(p,createPlayer(id,name),{token,isBot,ready});}
+        room.status="lobby";delete room.game;await this.ctx.storage.put("room",room);this.broadcast(room);return json({ok:true});
+      }
+      if(!target)return json({error:"Testovací hráč nebyl nalezen."},404);
+      if(!room.game)return json({error:"Nejdřív spusť testovací partii."},409);
+      if(body.action==="add-card"){
+        const definition=cardDefs.find(c=>c.name===body.cardName);
+        if(!definition)return json({error:"Tato karta neexistuje."},400);
+        target.hand.push({...definition,id:crypto.randomUUID(),value:2+Math.floor(Math.random()*13)});
+      } else if(body.action==="set-health"){
+        const hp=Number(body.hp);if(!Number.isFinite(hp)||hp<0||hp>20)return json({error:"Životy musí být v rozsahu 0 až 20."},400);
+        target.hp=hp;if(hp>0)target.alive=true;else target.alive=false;
+      } else if(body.action==="set-role"){
+        if(!Object.prototype.hasOwnProperty.call(roles,body.role))return json({error:"Neznámá role."},400);
+        target.role=body.role;target.bonus=body.role==="Don";
+      } else if(body.action==="set-character"){
+        const character=characters.find(c=>c[0]===body.characterName);
+        if(!character)return json({error:"Neznámá postava."},400);
+        if(room.game.players.some(p=>p.id!==target.id&&p.character?.[0]===character[0]))return json({error:"Tuto postavu už má jiný hráč."},409);
+        target.character=character;target.maxHp=character[1];target.hp=Math.min(Math.max(1,target.hp||character[1]),target.maxHp+(target.role==="Don"?1:0));target.alive=true;
+      } else return json({error:"Neznámá testovací akce."},400);
+      await this.ctx.storage.put("room",room);this.broadcast(room);return json({ok:true});
+    }
     if (url.pathname === "/create" && request.method === "POST") {
       if (await this.ctx.storage.get("room")) return json({ error: "Místnost už existuje." }, 409);
       const body = await request.json();
@@ -158,7 +200,8 @@ export class RoomDurableObject {
       const params = new URL(request.url).searchParams;
       const playerId = params.get("playerId");
       const playerToken = params.get("playerToken");
-      const player = room.players.find(p => p.id === playerId && (!playerToken || p.token === playerToken)) || room.players.find(p => p.token && p.token === playerToken);
+      const devView=params.get("dev")==="1"&&room.devMode;
+      const player = devView?room.players.find(p=>p.id===playerId):room.players.find(p => p.id === playerId && (!playerToken || p.token === playerToken)) || room.players.find(p => p.token && p.token === playerToken);
       if (!player) return json({ error: "Hráč v místnosti neexistuje nebo token není platný." }, 403);
       const pair = new WebSocketPair();
       const client = pair[0], server = pair[1];
