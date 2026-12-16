@@ -4,16 +4,18 @@ const randomCode = () => Array.from({length:5},()=>alphabet[Math.floor(Math.rand
 const uid = () => Math.random().toString(36).slice(2,10);
 const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
 const cloneCard = d => ({...d,id:uid()});
-function makeDeck(){ const tuned=cardDefs.map(c=>({...c}));
-  // Initial balance pass: fewer high-impact steals/events, more answers to attacks.
-  const qty={Přepadení:5,Přestřelka:3,Zúčtování:4,Překvapení:3,Zásah:3,Krytí:8,Úhyb:4,'Pevná obrana':3,Revolver:3,Brokovnice:1,Puška:2,'Automatická pistole':2,'Lovecká puška':1,'Neprůstřelná vesta':2,'Únikové auto':2,'Luxusní hodinky':1,'Osobní strážce':2,Trezor:1,Úplatek:2,Výměna:2,Sabotáž:2,Zásoby:3,'Černý trh':2,Dohoda:1,Příležitost:2,Spojenectví:2,'Druhá šance':3,'Nouzové zásoby':2,Zrada:1,Přeskupení:2,'Výpadek proudu':1,'Policejní razie':1,Panika:2,'Klid před bouří':1,'Černý pátek':1};
-  const out=[]; for(const d of tuned){const n=qty[d.name]??d.qty;for(let i=0;i<n;i++)out.push(cloneCard(d));} return shuffle(out);
+function makeDeck(){
+ const out=[];
+ for(const definition of cardDefs){
+  for(let i=0;i<definition.qty;i++) out.push(cloneCard(definition));
+ }
+ return shuffle(out);
 }
 
 function publicState(room,viewer){
  const g=room.game;
  return {code:room.code,hostId:room.hostId,status:room.status,players:room.players.map(p=>({id:p.id,name:p.name,ready:p.ready,connected:!!p.connected,isHost:p.id===room.hostId,character:p.character?{name:p.character[0],hp:p.character[1],title:p.character[2],ability:p.character[3],portrait:`/assets/characters/character-${String(characters.findIndex(c=>c[0]===p.character[0])+1).padStart(2,'0')}.webp`}:null,alive:p.alive!==false,hp:p.hp,maxHp:p.maxHp,handCount:p.hand?.length||0,equipment:(p.equipment||[]).map(c=>({name:c.name,desc:c.desc,kind:c.kind,range:c.range})),role:p.id===viewer.id||p.role==='Don'?p.role:null,roleIsPublic:p.role==='Don',isYou:p.id===viewer.id,used:p.id===viewer.id?p.used:undefined})),
-   game:g?{phase:g.phase,turnPlayerId:g.players[g.turn]?.id,round:g.round,deckCount:g.deck.length,discardTop:g.discard[g.discard.length-1]?{name:g.discard[g.discard.length-1].name,type:g.discard[g.discard.length-1].type,mark:g.discard[g.discard.length-1].mark}:null,discardCount:g.discard.length,hand:viewer.hand||[],role:viewer.role,characterChoices:viewer.choices||[],attackUsed:g.attackUsed,pending:g.pending?{attackerId:g.pending.attackerId,targetId:g.pending.targetId,card:{name:g.pending.card.name,type:g.pending.card.type,mark:g.pending.card.mark},redirectAvailable:viewer.id!==g.pending.targetId&&viewer.character?.[0]==='Marco Russo'&&viewer.alive&&viewer.used.marcoRound!==g.round,defenseOptions:(viewer.id===g.pending.targetId?viewer.hand.filter(c=>['defense','defenseDraw','defenseDiscard'].includes(c.kind)).map(c=>({id:c.id,name:c.name,desc:c.desc})):[])}:null,log:g.log.slice(-35),winner:g.winner}:null};
+   game:g?{phase:g.phase,turnPlayerId:g.players[g.turn]?.id,round:g.round,deckCount:g.deck.length,discardTop:g.discard[g.discard.length-1]?{name:g.discard[g.discard.length-1].name,type:g.discard[g.discard.length-1].type,mark:g.discard[g.discard.length-1].mark}:null,discardCount:g.discard.length,hand:viewer.hand||[],role:viewer.role,characterChoices:viewer.choices||[],attackUsed:g.attackUsed,pending:g.pending?{attackerId:g.pending.attackerId,targetId:g.pending.targetId,card:{name:g.pending.card.name,type:g.pending.card.type,mark:g.pending.card.mark},redirectAvailable:viewer.id!==g.pending.targetId&&viewer.character?.[0]==='Marco Russo'&&viewer.alive&&viewer.used.marcoRound!==g.round,defenseOptions:(viewer.id===g.pending.targetId?viewer.hand.filter(c=>['dodge','falseTrail'].includes(c.kind)).map(c=>({id:c.id,name:c.name,desc:c.desc})):[])}:null,log:g.log.slice(-35),winner:g.winner}:null};
 }
 
 function log(g,text){g.log.push({id:uid(),text,at:Date.now()});}
@@ -23,8 +25,15 @@ function distance(g,a,b){const alive=living(g),i=alive.findIndex(p=>p.id===a.id)
 function current(g,p){return g.players[g.turn]===p;}
 function draw(g,p,n=1){let got=0;for(let i=0;i<n;i++){if(!g.deck.length){if(!g.discard.length)break;g.deck=shuffle(g.discard);g.discard=[];log(g,'Odhazovací balíček byl zamíchán do nového dobíracího balíčku.');}p.hand.push(g.deck.pop());got++;}return got;}
 function discard(g,p,c){const i=p.hand.findIndex(x=>x.id===c.id);if(i<0)return false;g.discard.push(p.hand.splice(i,1)[0]);return true;}
-function weapon(p){return [...p.equipment].reverse().find(x=>['weapon','weaponShotgun'].includes(x.kind))||{range:1,kind:'none'};}
-function winCheck(g){const don=g.players.find(p=>p.role==='Don');const law=living(g).filter(p=>team(p.role)==='law');const mafia=living(g).filter(p=>team(p.role)==='mafia');if(!don?.alive){g.winner='Vyšetřovatelé';g.phase='finished';}else if(!law.length){g.winner='Mafie';g.phase='finished';}else if(!mafia.length){g.winner='Vyšetřovatelé';g.phase='finished';}if(g.phase==='finished')log(g,`Partie skončila. Vítězí ${g.winner}.`);}
+function weapon(p){return [...p.equipment].reverse().find(x=>x.kind.startsWith('weapon'))||{range:1,kind:'none'};}
+function winCheck(g){
+ const alive=living(g),don=g.players.find(p=>p.role==='Don'),law=alive.filter(p=>team(p.role)==='law'),mafia=alive.filter(p=>team(p.role)==='mafia'),assassins=alive.filter(p=>p.role==='Nájemný vrah');
+ if(alive.length===1&&alive[0].role==='Nájemný vrah'){g.winner=alive[0].name+' (Nájemný vrah)';g.phase='finished';}
+ else if(!don?.alive){g.winner='Vyšetřovatelé';g.phase='finished';}
+ else if(!law.length){g.winner='Mafie';g.phase='finished';}
+ else if(!mafia.length){g.winner='Vyšetřovatelé';g.phase='finished';}
+ if(g.phase==='finished')log(g,`Partie skončila. Vítězí ${g.winner}.`);
+}
 function applyDamage(g,attacker,target,card){
  if(target.equipment.some(e=>e.kind==='vest')&&!target.used.vest){target.used.vest=true;log(g,`${target.name} zrušil útok neprůstřelnou vestou.`);return 'blocked';}
  if(target.equipment.some(e=>e.kind==='guard')&&!target.used.guard){target.used.guard=true;log(g,`${target.name} zrušil útok osobním strážcem.`);return 'blocked';}
@@ -45,12 +54,13 @@ function finishCharacterSelect(room){const g=room.game;if(g.players.some(p=>!p.c
 function beginTurn(g){const p=g.players[g.turn];if(!p?.alive){nextTurn(g);return;}if(g.calmUntil===p.id)g.calmUntil=null;g.phase='draw';g.attackUsed=false;p.drewThisTurn=false;p.playedThisTurn=0;const c=p.character?.[0];log(g,`Začíná tah hráče ${p.name}.`);}
 function nextTurn(g){if(g.phase==='finished')return;let loops=0;do{g.turn=(g.turn+1)%g.players.length;if(g.turn===0)g.round++;}while(!g.players[g.turn].alive&&loops++<g.players.length);g.players.forEach(p=>{if(p.used.vestRound!==g.round){p.used.vest=false;p.used.guard=false;p.used.vestRound=g.round;}});beginTurn(g);}
 function cardPlay(room,p,cardId,targetId){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď není tvůj tah.');const c=p.hand.find(x=>x.id===cardId);if(!c)throw Error('Tuto kartu nemáš v ruce.');
- if(c.kind==='attack'){if(g.calmUntil!==null)throw Error('Klid před bouří: útoky jsou dočasně zakázány.');if(g.attackUsed)throw Error('V tomto tahu už jsi zaútočil.');const t=g.players.find(x=>x.id===targetId&&x.alive);if(!t||t.id===p.id)throw Error('Vyber platný cíl.');if(distance(g,p,t)>weapon(p).range)throw Error('Cíl je mimo dostřel.');discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:t.id,card:c,weaponKind:weapon(p).kind};g.phase='defense';log(g,`${p.name} zaútočil na ${t.name}.`);if(t.equipment.some(e=>e.kind==='vest')&&!t.used.vest){t.used.vest=true;g.pending=null;g.phase='action';log(g,`${t.name} automaticky zrušil útok neprůstřelnou vestou.`);}else if(t.equipment.some(e=>e.kind==='guard')&&!t.used.guard){t.used.guard=true;g.pending=null;g.phase='action';log(g,`${t.name} automaticky zrušil útok osobním strážcem.`);}return;}
- if(['defense','defenseDraw','defenseDiscard'].includes(c.kind))throw Error('Obrannou kartu lze zahrát pouze při reakci na útok.');
- if(c.kind==='weapon'||c.kind==='weaponShotgun'){const old=p.equipment.find(x=>['weapon','weaponShotgun'].includes(x.kind));if(old){p.equipment.splice(p.equipment.indexOf(old),1);g.discard.push(old);}discard(g,p,c);p.equipment.push(c);log(g,`${p.name} vyložil ${c.name}.`);return;}
- if(['vest','car','watch','guard','safe'].includes(c.kind)){if(p.equipment.some(x=>x.kind===c.kind))throw Error('Toto vybavení už máš.');discard(g,p,c);p.equipment.push(c);log(g,`${p.name} vyložil ${c.name}.`);return;}
- if(c.kind==='draw2'){discard(g,p,c);draw(g,p,2);}
+ if(['execution','ambush'].includes(c.kind)){if(g.calmUntil!==null)throw Error('Klid před bouří: útoky jsou dočasně zakázány.');if(g.attackUsed&&!(weapon(p).kind==='weaponTommy'&&c.kind==='execution'))throw Error('V tomto tahu už jsi zaútočil.');const t=g.players.find(x=>x.id===targetId&&x.alive);if(!t||t.id===p.id)throw Error('Vyber platný cíl.');if(distance(g,p,t)>weapon(p).range)throw Error('Cíl je mimo dostřel.');if(p.role==='Nájemný vrah'&&t.role==='Don'&&living(g).length>2)throw Error('Nájemný vrah může Dona vyřadit až v souboji jeden na jednoho.');discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:t.id,card:c,weaponKind:weapon(p).kind};g.phase='defense';log(g,`${p.name} zaútočil na ${t.name}.`);if(t.equipment.some(e=>e.kind==='vest')&&!t.used.vest){t.used.vest=true;g.pending=null;g.phase='action';log(g,`${t.name} automaticky zrušil útok neprůstřelnou vestou.`);}else if(t.equipment.some(e=>e.kind==='guard')&&!t.used.guard){t.used.guard=true;g.pending=null;g.phase='action';log(g,`${t.name} automaticky zrušil útok osobním strážcem.`);}return;}
+ if(['dodge','falseTrail'].includes(c.kind))throw Error('Obrannou kartu lze zahrát pouze při reakci na útok.');
+ if(c.kind.startsWith('weapon')){const old=p.equipment.find(x=>x.kind.startsWith('weapon'));if(old){p.equipment.splice(p.equipment.indexOf(old),1);g.discard.push(old);}discard(g,p,c);p.equipment.push(c);log(g,`${p.name} vyložil ${c.name}.`);return;}
+ if(['limousine','corruptCop','fakePassport','familySpy','stash','blacklist','carBomb','consigliere'].includes(c.kind)){if(p.equipment.some(x=>x.name===c.name))throw Error('Tuto modrou kartu už máš.');discard(g,p,c);p.equipment.push(c);log(g,`${p.name} vyložil ${c.name}.`);return;}
+ if(c.kind==='launder'){const count=Math.min(3,Math.max(1,Number(c.exchangeCount)||1));discard(g,p,c);draw(g,p,count+1);}
  else if(c.kind==='heal'){if(p.hp>=p.maxHp)throw Error('Máš plný počet běžných životů.');discard(g,p,c);p.hp=Math.min(p.maxHp,p.hp+1);}
+ else if(c.kind==='extortion'||c.kind==='arson'||c.kind==='settleScore'||c.kind==='raid'||c.kind==='gangWar'||c.kind==='feast'){throw Error('Tato karta vyžaduje výběr cíle nebo speciální vyhodnocení; dokončuje se v další části enginu.');}
  else if(c.kind==='lowDraw'){if(p.hp>2)throw Error('Tuto kartu lze použít pouze při nejvýše 2 životech.');discard(g,p,c);draw(g,p,3);}
  else if(c.kind==='recycle'){if(!g.discard.length)throw Error('Odhazovací balíček je prázdný.');const recovered=g.discard.pop();discard(g,p,c);p.hand.push(recovered);}
  else if(c.kind==='eventDraw'){discard(g,p,c);g.players.filter(x=>x.alive).forEach(x=>draw(g,x,1));}
@@ -78,7 +88,7 @@ function cardPlay(room,p,cardId,targetId){const g=room.game;if(g.phase!=='action
  log(g,`${p.name} zahrál kartu ${c.name}.`);winCheck(g);
 }
 function defend(room,p,mode,cardId){const g=room.game;if(g.phase!=='defense'||!g.pending)throw Error('Na obranu právě nereaguješ.');const attack=g.pending;const attacker=g.players.find(x=>x.id===attack.attackerId);if(mode==='redirect'){if(p.id===attack.targetId||p.character?.[0]!=='Marco Russo'||!p.alive||p.used.marcoRound===g.round)throw Error('Nemůžeš převzít tento útok.');p.used.marcoRound=g.round;attack.targetId=p.id;log(g,`${p.name} převzal útok díky schopnosti Ochránce.`);return;}if(attack.targetId!==p.id)throw Error('Tento útok není namířen na tebe.');g.pending=null;g.phase='action';
- if(mode==='card'){const c=p.hand.find(x=>x.id===cardId&&['defense','defenseDraw','defenseDiscard'].includes(x.kind));if(!c)throw Error('Vybraná obranná karta není v ruce.');discard(g,p,c);if(c.kind==='defenseDraw')draw(g,p,1);if(c.kind==='defenseDiscard'&&p.hand.length)g.discard.push(p.hand.shift());log(g,`${p.name} se ubránil kartou ${c.name}.`);}
+ if(mode==='card'){const c=p.hand.find(x=>x.id===cardId&&['defense','defenseDraw','defenseDiscard'].includes(x.kind));if(!c)throw Error('Vybraná obranná karta není v ruce.');discard(g,p,c);if(c.kind==='falseTrail'){const lost=attacker?.hand?.splice(Math.floor(Math.random()*attacker.hand.length),1)[0];if(lost)g.discard.push(lost);}log(g,`${p.name} se ubránil kartou ${c.name}.`);}
  else if(mode==='take'){const result=applyDamage(g,attacker,p,{...attack.card,weaponKind:attack.weaponKind});log(g,result==='blocked'?`${p.name} útok automaticky zrušil vybavením.`:`${p.name} se nebránil.`);}
  else throw Error('Neplatná obranná volba.');winCheck(g);
 }
@@ -97,7 +107,7 @@ function useAbility(room,p,payload,sendPrivate){const g=room.game;if(g.phase!=='
  else throw Error('Tato schopnost je pasivní nebo reakční.');
  if(onceTurn.includes(name))p.used.abilityTurn=g.round+':'+p.id;if(onceRound.includes(name))p.used.abilityRound=g.round;log(g,`${p.name} použil schopnost postavy ${name}.`);
 }
-function endTurn(room,p){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď nemůžeš ukončit tah.');const limit=p.hp+(p.equipment.some(x=>x.kind==='safe')?1:0);while(p.hand.length>limit)g.discard.push(p.hand.shift());log(g,`${p.name} ukončil tah.`);nextTurn(g);}
+function endTurn(room,p){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď nemůžeš ukončit tah.');if(p.character?.[0]==='Paolo Vitale'&&p.hand.length===0)draw(g,p,2);const limit=p.hp+(p.equipment.some(x=>x.kind==='stash')?1:0);while(p.hand.length>limit)g.discard.push(p.hand.shift());log(g,`${p.name} ukončil tah.`);nextTurn(g);}
 
 export function createPlayer(id,name) { return { id,name,ready:false,connected:false,role:null,character:null,hand:[],equipment:[],alive:true,used:{} }; }
 export function publicRoomState(room,viewerId) { const viewer=room.players.find(p=>p.id===viewerId); return viewer?publicState(room,viewer):null; }
@@ -107,7 +117,7 @@ export function handleGameEvent(room,playerId,event,payload={},sendPrivate=()=>{
  if(event==="lobby:leave"){room.players=room.players.filter(x=>x.id!==p.id);if(!room.players.length)return "delete";if(room.hostId===p.id)room.hostId=room.players[0].id;return;}
  if(event==="game:start"){if(p.id!==room.hostId)throw Error("Pouze zakladatel místnosti může spustit hru.");if(room.players.length<4)throw Error("Pro spuštění potřebujete alespoň 4 skutečné hráče.");if(room.players.length>10)throw Error("Maximum je 10 hráčů.");if(room.players.some(x=>!x.ready&&x.id!==room.hostId))throw Error("Všichni hráči musí být připraveni.");startGame(room);return;}
  if(event==="character:choose"){if(room.status!=="character-select"||p.character)throw Error("Výběr postavy už není dostupný.");const c=p.choices.find(x=>x[0]===payload.characterName);if(!c)throw Error("Tuto postavu nemáš v nabídce.");if(room.players.some(x=>x.character?.[0]===c[0]))throw Error("Tato postava už byla vybrána.");p.character=c;p.choices=[];log(room.game,`${p.name} vybral postavu.`);finishCharacterSelect(room);return;}
- if(event==="game:draw"){const g=room.game;if(!g||g.phase!=="draw"||!current(g,p)||p.drewThisTurn)throw Error("Dobírání teď není dostupné.");const c=p.character?.[0];let n=2;if(["Paolo Vitale","Thomas Reed"].includes(c)&&p.hand.length<=2)n++;if(c==="Frank Sullivan"&&!p.hand.some(x=>x.kind.startsWith("defense")))n++;if(c==="Catherine Walsh")n++;if(p.equipment.some(x=>x.kind==="watch"))n++;draw(g,p,n);if(c==="Catherine Walsh"&&p.hand.length)g.discard.push(p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0]);if(p.equipment.some(x=>x.kind==="watch")&&p.hand.length)g.discard.push(p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0]);p.drewThisTurn=true;g.phase="action";log(g,`${p.name} si dobral ${n} karty.`);return;}
+ if(event==="game:draw"){const g=room.game;if(!g||g.phase!=="draw"||!current(g,p)||p.drewThisTurn)throw Error("Dobírání teď není dostupné.");const c=p.character?.[0];let n=2;if(c==="Thomas Reed"&&p.hand.length<=2)n++;if(c==="Frank Sullivan"&&!p.hand.some(x=>x.kind.startsWith("defense")))n++;if(c==="Catherine Walsh")n++;if(p.equipment.some(x=>x.kind==="watch"))n++;draw(g,p,n);if(c==="Catherine Walsh"&&p.hand.length)g.discard.push(p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0]);if(p.equipment.some(x=>x.kind==="watch")&&p.hand.length)g.discard.push(p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0]);p.drewThisTurn=true;g.phase="action";log(g,`${p.name} si dobral ${n} karty.`);return;}
  if(event==="card:play"){const g=room.game;if(!g||!p.drewThisTurn)throw Error("Nejdřív si dober karty.");if(!p.hand.find(x=>x.id===payload.cardId))throw Error("Tuto kartu nemáš v ruce.");cardPlay(room,p,payload.cardId,payload.targetId);p.playedThisTurn=(p.playedThisTurn||0)+1;return;}
  if(event==="defense:respond"){defend(room,p,payload.mode,payload.cardId);return;}
  if(event==="ability:use"){useAbility(room,p,payload,sendPrivate);return;}
