@@ -48,7 +48,7 @@ function connect(code, playerId) {
     ws, messages, ready,
     send(event, payload = {}) { ws.send(JSON.stringify({ event, payload })); },
     next(predicate, timeout = 10000) {
-      const existing = messages.find(predicate);
+      const existing = [...messages].reverse().find(predicate);
       if (existing) return Promise.resolve(existing.payload);
       return new Promise((resolve, reject) => {
         const waiter = { predicate, resolve, reject, timer: setTimeout(() => {
