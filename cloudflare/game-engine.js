@@ -38,7 +38,7 @@ function applyDamage(g,attacker,target,card){
  if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='vest')&&!target.used.vest){target.used.vest=true;log(g,`${target.name} zrušil útok neprůstřelnou vestou.`);return 'blocked';}
  if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='guard')&&!target.used.guard){target.used.guard=true;log(g,`${target.name} zrušil útok osobním strážcem.`);return 'blocked';}
  if(target.character?.[0]==='Alberto Marino'&&!target.used.lawyer&&target.hp===1){target.used.lawyer=true;target.hp=1;log(g,`${target.name} přežil díky schopnosti Právník.`);return 'saved';}
- target.hp--; if(target.role==='Don'&&target.bonus){target.bonus=false;log(g,`${target.name} přišel o bonusový život Dona.`);} log(g,`${target.name} ztratil 1 život.`);
+ target.hp-=card.damage||1; if(target.role==='Don'&&target.bonus){target.bonus=false;log(g,`${target.name} přišel o bonusový život Dona.`);} log(g,`${target.name} ztratil 1 život.`);
  if(card.weaponKind==='weaponSawed'&&target.hand.length){const lost=target.hand.splice(Math.floor(Math.random()*target.hand.length),1)[0];g.discard.push(lost);log(g,`${target.name} odhodil kartu kvůli brokovnici.`);}
  if(target.hp<=0&&target.equipment.some(e=>e.kind==='fakePassport')){const passport=target.equipment.find(e=>e.kind==='fakePassport');target.equipment.splice(target.equipment.indexOf(passport),1);g.discard.push(passport);target.hp=1;log(g,target.name+' přežil díky Falešnému pasu.');return 'saved';}
  if(target.hp<=0){target.alive=false;if(g.calmUntil===target.id)g.calmUntil=null;for(const c of [...target.hand,...target.equipment])g.discard.push(c);target.hand=[];target.equipment=[];log(g,`${target.name} byl vyřazen. Jeho role zůstává tajná.`);if(team(target.role)==='law'&&attacker?.alive){draw(g,attacker,3);log(g,attacker.name+' získal 3 karty za vyřazení vyšetřovatele.');}if(attacker?.role==='Don'&&team(target.role)==='mafia'){for(const c of [...attacker.hand,...attacker.equipment])g.discard.push(c);attacker.hand=[];attacker.equipment=[];log(g,'Don byl potrestán za vyřazení člena vlastní mafie.');}for(const p of living(g)){if(p.character?.[0]==='Jack Malone'&&!p.used.malone){p.used.malone=true;draw(g,p,1);}}}
@@ -60,13 +60,13 @@ function cardPlay(room,p,cardId,targetId){
  const target=g.players.find(x=>x.id===targetId&&x.alive&&x.id!==p.id);
  if(c.kind==='execution'||c.kind==='ambush'){
   if(g.calmUntil!==null)throw Error('Útoky jsou dočasně zakázány.');
-  if(g.attackUsed&&weapon(p).kind!=='weaponTommy')throw Error('V tomto tahu už jsi zaútočil.');
+  if(g.attackUsed&&weapon(p).kind!=='weaponTommy')throw Error('V tomto tahu už jsi zaútočil.');if(g.attackUsed&&weapon(p).kind==='weaponTommy'){if(p.hand.length<2)throw Error('Na další výstřel potřebuješ kartu jako munici.');const ammo=p.hand.find(x=>x.id!==c.id);if(ammo)discard(g,p,ammo);}
   if(!target)throw Error('Vyber platný cíl.');
   if(distance(g,p,target)>weapon(p).range)throw Error('Cíl je mimo dostřel.');
   if(p.role==='Nájemný vrah'&&target.role==='Don'&&living(g).length>2)throw Error('Nájemný vrah může Dona napadnout až v souboji jeden na jednoho.');
-  discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind};g.phase='defense';
+  discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind,damage:weapon(p).kind==='weaponSniper'&&p.playedThisTurn===0?2:1};g.phase='defense';
   log(g,p.name+' zahrál '+c.name+' proti hráči '+target.name+'.');
-  if(c.kind==='ambush'){g.pending.unblockableEquipment=true;}
+  if(c.kind==='ambush'||(weapon(p).kind==='weaponKnife'&&distance(g,p,target)===1)){g.pending.unblockableEquipment=true;}
   return;
  }
  if(c.kind==='dodge'||c.kind==='falseTrail')throw Error('Obrannou kartu lze zahrát pouze při reakci na útok.');
@@ -77,7 +77,7 @@ function cardPlay(room,p,cardId,targetId){
  else if(c.kind==='extortion'){if(!target||distance(g,p,target)!==1)throw Error('Výpalné lze použít pouze na hráče ve vzdálenosti 1.');discard(g,p,c);if(target.hand.length)p.hand.push(target.hand.splice(Math.floor(Math.random()*target.hand.length),1)[0]);else applyDamage(g,p,target,{});}
  else if(c.kind==='arson'){if(!target)throw Error('Vyber soupeře.');discard(g,p,c);if(target.equipment.length){const lost=target.equipment.shift();g.discard.push(lost);}else if(target.hand.length)g.discard.push(target.hand.shift());if(p.character?.[0]==='Sal “Pyroman” DeLuca')draw(g,p,1);}
  else if(c.kind==='settleScore'){if(!target||!p.hand.length||!target.hand.length)throw Error('Oba hráči musí mít kartu v ruce.');discard(g,p,c);const mine=p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0],theirs=target.hand.splice(Math.floor(Math.random()*target.hand.length),1)[0];g.discard.push(mine,theirs);const mv=(mine.value||2)+(p.character?.[0]==='Gino “Falešný hráč” Morelli'?3:0),tv=theirs.value||2;if(mv<tv)applyDamage(g,target,p,{});else if(tv<mv)applyDamage(g,p,target,{});else log(g,'Vyřizování účtů skončilo remízou.');}
- else if(c.kind==='launder'){const ids=Array.isArray(c.exchangeIds)?c.exchangeIds:[];const count=Math.min(3,Math.max(1,ids.length||1));discard(g,p,c);for(const id of ids.slice(0,count)){const item=p.hand.find(x=>x.id===id);if(item)discard(g,p,item);}draw(g,p,count+1);}
+ else if(c.kind==='launder'){discard(g,p,c);const count=Math.min(3,p.hand.length,1);for(let i=0;i<count;i++)g.discard.push(p.hand.shift());draw(g,p,count+1);}
  else if(c.kind==='raid'){discard(g,p,c);for(const t of living(g)){if(t.id===p.id)continue;const gear=t.equipment.find(x=>x.group==='blue');if(gear){t.equipment.splice(t.equipment.indexOf(gear),1);g.discard.push(gear);}else if(t.hand.length>=2){g.discard.push(t.hand.pop(),t.hand.pop());}else applyDamage(g,p,t,{});}}
  else if(c.kind==='gangWar'){discard(g,p,c);for(const t of living(g)){if(t.id===p.id)continue;const answer=t.hand.find(x=>x.kind==='execution'||x.kind==='dodge');if(answer)discard(g,t,answer);else applyDamage(g,p,t,{});}}
  else throw Error('Efekt této karty zatím není podporován.');
