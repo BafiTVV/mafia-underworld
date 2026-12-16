@@ -36,12 +36,12 @@ function applyDamage(g,attacker,target,card){
  winCheck(g);return 'hit';
 }
 function startGame(room){
- const count=room.players.length;if(count<4||count>10)throw Error('Partie potřebuje 4 až 10 hráčů.');
+ const count=room.players.length;if(count<4||count>8)throw Error('Pro tři zcela unikátní postavy na hráče je nyní potřeba 4 až 8 hráčů. Pro 9 až 10 hráčů nejdřív doplníme dalších 6 unikátních postav.');
  const rolesList=shuffle(roleSets[count]); const g={players:room.players,deck:makeDeck(),discard:[],turn:0,round:1,phase:'character-select',attackUsed:false,pending:null,log:[],winner:null,calmUntil:null};
- g.players.forEach((p,i)=>{p.role=rolesList[i];p.character=null;p.alive=true;p.hand=[];p.equipment=[];p.used={vest:false,guard:false,vestRound:1,guardRound:1};p.hp=0;p.maxHp=0;p.bonus=p.role==='Don';p.choices=shuffle([...characters]).slice(0,3);p.drewThisTurn=false;p.playedThisTurn=0;p.ready=true;});
+ const characterPool=shuffle([...characters]);if(characterPool.length<count*3)throw Error('Není dostatek unikátních postav pro tři nabídky každému hráči.');g.players.forEach((p,i)=>{p.role=rolesList[i];p.character=null;p.alive=true;p.hand=[];p.equipment=[];p.used={vest:false,guard:false,vestRound:1,guardRound:1};p.hp=0;p.maxHp=0;p.bonus=p.role==='Don';p.choices=characterPool.slice(i*3,i*3+3);p.drewThisTurn=false;p.playedThisTurn=0;p.ready=true;});g.turn=g.players.findIndex(p=>p.role==='Don');
  room.game=g;room.status='character-select';log(g,'Role byly tajně rozdány. Don je jediná veřejná role. Každý hráč vybírá jednu ze tří postav.');
 }
-function finishCharacterSelect(room){const g=room.game;if(g.players.some(p=>!p.character))return;g.players.forEach(p=>{p.maxHp=p.character[1];p.hp=p.maxHp+(p.role==='Don'?1:0);draw(g,p,4);if(p.character[0]==='Richard Hayes')draw(g,p,2);});g.phase='draw';room.status='playing';log(g,'Všichni vybrali postavy. Partie začíná.');beginTurn(g);}
+function finishCharacterSelect(room){const g=room.game;if(g.players.some(p=>!p.character))return;g.players.forEach(p=>{p.maxHp=p.character[1];p.hp=p.maxHp+(p.role==='Don'?1:0);draw(g,p,p.role==='Don'?5:4);if(p.character[0]==='Richard Hayes')draw(g,p,2);});g.phase='draw';room.status='playing';log(g,'Všichni vybrali postavy. Partie začíná.');beginTurn(g);}
 function beginTurn(g){const p=g.players[g.turn];if(!p?.alive){nextTurn(g);return;}if(g.calmUntil===p.id)g.calmUntil=null;g.phase='draw';g.attackUsed=false;p.drewThisTurn=false;p.playedThisTurn=0;const c=p.character?.[0];log(g,`Začíná tah hráče ${p.name}.`);}
 function nextTurn(g){if(g.phase==='finished')return;let loops=0;do{g.turn=(g.turn+1)%g.players.length;if(g.turn===0)g.round++;}while(!g.players[g.turn].alive&&loops++<g.players.length);g.players.forEach(p=>{if(p.used.vestRound!==g.round){p.used.vest=false;p.used.guard=false;p.used.vestRound=g.round;}});beginTurn(g);}
 function cardPlay(room,p,cardId,targetId){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď není tvůj tah.');const c=p.hand.find(x=>x.id===cardId);if(!c)throw Error('Tuto kartu nemáš v ruce.');
