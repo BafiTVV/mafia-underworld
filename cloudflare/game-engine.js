@@ -15,13 +15,13 @@ function makeDeck(){
 function publicState(room,viewer){
  const g=room.game;
  return {code:room.code,hostId:room.hostId,status:room.status,players:room.players.map(p=>({id:p.id,name:p.name,ready:p.ready,connected:!!p.connected,isHost:p.id===room.hostId,character:p.character?{name:p.character[0],hp:p.character[1],title:p.character[2],ability:p.character[3],portrait:`/assets/characters/character-${String(characters.findIndex(c=>c[0]===p.character[0])+1).padStart(2,'0')}.webp`}:null,alive:p.alive!==false,hp:p.hp,maxHp:p.maxHp,handCount:p.hand?.length||0,equipment:(p.equipment||[]).map(c=>({name:c.name,desc:c.desc,kind:c.kind,range:c.range})),role:p.id===viewer.id||p.role==='Don'?p.role:null,roleIsPublic:p.role==='Don',isYou:p.id===viewer.id,used:p.id===viewer.id?p.used:undefined})),
-   game:g?{phase:g.phase,turnPlayerId:g.players[g.turn]?.id,round:g.round,deckCount:g.deck.length,discardTop:g.discard[g.discard.length-1]?{name:g.discard[g.discard.length-1].name,type:g.discard[g.discard.length-1].type,mark:g.discard[g.discard.length-1].mark}:null,discardCount:g.discard.length,hand:viewer.hand||[],role:viewer.role,characterChoices:viewer.choices||[],attackUsed:g.attackUsed,pending:g.pending?{attackerId:g.pending.attackerId,targetId:g.pending.targetId,card:{name:g.pending.card.name,type:g.pending.card.type,mark:g.pending.card.mark},redirectAvailable:viewer.id!==g.pending.targetId&&viewer.character?.[0]==='Marco Russo'&&viewer.alive&&viewer.used.marcoRound!==g.round,defenseOptions:(viewer.id===g.pending.targetId?viewer.hand.filter(c=>['dodge','falseTrail'].includes(c.kind)).map(c=>({id:c.id,name:c.name,desc:c.desc})):[])}:null,log:g.log.slice(-35),winner:g.winner}:null};
+   game:g?{phase:g.phase,turnPlayerId:g.players[g.turn]?.id,round:g.round,deckCount:g.deck.length,discardTop:g.discard[g.discard.length-1]?{name:g.discard[g.discard.length-1].name,type:g.discard[g.discard.length-1].type,mark:g.discard[g.discard.length-1].mark}:null,discardCount:g.discard.length,hand:viewer.hand||[],role:viewer.role,characterChoices:viewer.choices||[],attackUsed:g.attackUsed,pending:g.pending?{attackerId:g.pending.attackerId,targetId:g.pending.targetId,card:{name:g.pending.card.name,type:g.pending.card.type,mark:g.pending.card.mark},redirectAvailable:viewer.id!==g.pending.targetId&&viewer.character?.[0]==='Marco Russo'&&viewer.alive&&viewer.used.marcoRound!==g.round,defenseOptions:(viewer.id===g.pending.targetId?viewer.hand.filter(c=>['dodge','falseTrail'].includes(c.kind)).map(c=>({id:c.id,name:c.name,desc:c.desc})):[])}:null,rescue:g.rescue?{targetId:g.rescue.targetId,options:viewer.id===g.rescue.targetId?{doctor:viewer.hand.some(c=>c.kind==='heal'),passport:viewer.equipment.some(c=>c.kind==='fakePassport')}:null}:null,log:g.log.slice(-35),winner:g.winner}:null};
 }
 
 function log(g,text){g.log.push({id:uid(),text,at:Date.now()});}
 function team(role){return roles[role]?.team;}
 function living(g){return g.players.filter(p=>p.alive);}
-function distance(g,a,b){const alive=living(g),i=alive.findIndex(p=>p.id===a.id),j=alive.findIndex(p=>p.id===b.id);if(i<0||j<0)return 99;let d=Math.abs(i-j);return Math.min(d,alive.length-d)+((a.equipment.some(x=>x.kind==='car')||b.equipment.some(x=>x.kind==='car'))?1:0);}
+function distance(g,a,b){const alive=living(g),i=alive.findIndex(p=>p.id===a.id),j=alive.findIndex(p=>p.id===b.id);if(i<0||j<0)return 99;const d=Math.min(Math.abs(i-j),alive.length-Math.abs(i-j));const limo=(a.equipment.some(x=>x.kind==='limousine')?1:0)+(b.equipment.some(x=>x.kind==='limousine')?1:0);const char=(a.character?.[0]==='Elena “Špionka” Vance'?-1:0)+(b.character?.[0]==='Elena “Špionka” Vance'?-1:0)+(a.character?.[0]==='Tony “Stín” Gambino'?1:0)+(b.character?.[0]==='Tony “Stín” Gambino'?1:0);const blacklist=(b.equipment.some(x=>x.kind==='blacklist')&&b.character?.[0]!=='Tony “Stín” Gambino')?-1:0;return Math.max(1,d+limo+char+blacklist);}
 function current(g,p){return g.players[g.turn]===p;}
 function draw(g,p,n=1){let got=0;for(let i=0;i<n;i++){if(!g.deck.length){if(!g.discard.length)break;g.deck=shuffle(g.discard);g.discard=[];log(g,'Odhazovací balíček byl zamíchán do nového dobíracího balíčku.');}p.hand.push(g.deck.pop());got++;}return got;}
 function discard(g,p,c){const i=p.hand.findIndex(x=>x.id===c.id);if(i<0)return false;g.discard.push(p.hand.splice(i,1)[0]);return true;}
@@ -30,20 +30,29 @@ function winCheck(g){
  const alive=living(g),don=g.players.find(p=>p.role==='Don'),law=alive.filter(p=>team(p.role)==='law'),mafia=alive.filter(p=>team(p.role)==='mafia'),assassins=alive.filter(p=>p.role==='Nájemný vrah');
  if(alive.length===1&&alive[0].role==='Nájemný vrah'){g.winner=alive[0].name+' (Nájemný vrah)';g.phase='finished';}
  else if(!don?.alive){g.winner='Vyšetřovatelé';g.phase='finished';}
- else if(!law.length){g.winner='Mafie';g.phase='finished';}
- else if(!mafia.length){g.winner='Vyšetřovatelé';g.phase='finished';}
+ else if(!law.length&&!assassins.length){g.winner='Mafie';g.phase='finished';}
+ else if(!mafia.length&&don?.alive===false){g.winner='Vyšetřovatelé';g.phase='finished';}
  if(g.phase==='finished')log(g,`Partie skončila. Vítězí ${g.winner}.`);
 }
-function applyDamage(g,attacker,target,card){
- if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='vest')&&!target.used.vest){target.used.vest=true;log(g,`${target.name} zrušil útok neprůstřelnou vestou.`);return 'blocked';}
- if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='guard')&&!target.used.guard){target.used.guard=true;log(g,`${target.name} zrušil útok osobním strážcem.`);return 'blocked';}
- if(target.character?.[0]==='Alberto Marino'&&!target.used.lawyer&&target.hp===1){target.used.lawyer=true;target.hp=1;log(g,`${target.name} přežil díky schopnosti Právník.`);return 'saved';}
- target.hp-=card.damage||1; if(target.role==='Don'&&target.bonus){target.bonus=false;log(g,`${target.name} přišel o bonusový život Dona.`);} log(g,`${target.name} ztratil 1 život.`);
- if(card.weaponKind==='weaponSawed'&&target.hand.length){const lost=target.hand.splice(Math.floor(Math.random()*target.hand.length),1)[0];g.discard.push(lost);log(g,`${target.name} odhodil kartu kvůli brokovnici.`);}
- if(target.hp<=0&&target.equipment.some(e=>e.kind==='fakePassport')){const passport=target.equipment.find(e=>e.kind==='fakePassport');target.equipment.splice(target.equipment.indexOf(passport),1);g.discard.push(passport);target.hp=1;log(g,target.name+' přežil díky Falešnému pasu.');return 'saved';}
- if(target.hp<=0){target.alive=false;if(g.calmUntil===target.id)g.calmUntil=null;for(const c of [...target.hand,...target.equipment])g.discard.push(c);target.hand=[];target.equipment=[];log(g,`${target.name} byl vyřazen. Jeho role zůstává tajná.`);if(team(target.role)==='law'&&attacker?.alive){draw(g,attacker,3);log(g,attacker.name+' získal 3 karty za vyřazení vyšetřovatele.');}if(attacker?.role==='Don'&&team(target.role)==='mafia'){for(const c of [...attacker.hand,...attacker.equipment])g.discard.push(c);attacker.hand=[];attacker.equipment=[];log(g,'Don byl potrestán za vyřazení člena vlastní mafie.');}for(const p of living(g)){if(p.character?.[0]==='Jack Malone'&&!p.used.malone){p.used.malone=true;draw(g,p,1);}}}
- for(const p of living(g)){if(p.id!==target.id&&p.character?.[0]==='Rosa Moretti'&&p.used.rosaRound!==g.round){p.used.rosaRound=g.round;draw(g,p,1);}}
- winCheck(g);return 'hit';
+function eliminatePlayer(g,attacker,target,weaponKind){
+ target.alive=false;if(g.calmUntil===target.id)g.calmUntil=null;
+ if(weaponKind==='weaponKnife'&&attacker?.alive){attacker.hand.push(...target.hand);target.hand=[];}
+ const dropped=[...target.hand,...target.equipment];for(const c of dropped)g.discard.push(c);target.hand=[];target.equipment=[];
+ log(g,target.name+' byl vyřazen. Jeho role zůstává tajná.');
+ if(team(target.role)==='law'&&attacker?.alive){draw(g,attacker,3);log(g,attacker.name+' získal 3 karty za vyřazení vyšetřovatele.');}
+ if(attacker?.role==='Don'&&team(target.role)==='mafia'){for(const c of [...attacker.hand,...attacker.equipment])g.discard.push(c);attacker.hand=[];attacker.equipment=[];log(g,'Don byl potrestán za vyřazení člena vlastní mafie.');}
+ for(const p of living(g)){if(p.character?.[0]==='Jack Malone'&&!p.used.malone){p.used.malone=true;draw(g,p,2);}if(p.character?.[0]==='Matteo “Hrobař” Greco'&&p.id!==target.id){p.hp=Math.min(p.maxHp,p.hp+1);draw(g,p,dropped.length);}}
+ winCheck(g);
+}
+function applyDamage(g,attacker,target,card={}){
+ if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='limousine')&&!target.used.limousineRound){target.used.limousineRound=g.round;log(g,target.name+' zrušil útok díky Neprůstřelné limuzíně.');return 'blocked';}
+ if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='guard')&&!target.used.guard){target.used.guard=true;log(g,target.name+' zrušil útok osobním strážcem.');return 'blocked';}
+ if(target.character?.[0]==='Alberto Marino'&&!target.used.lawyer&&target.hp<=1){target.used.lawyer=true;target.hp=1;log(g,target.name+' přežil díky schopnosti Právník.');return 'saved';}
+ const damage=card.damage||1;target.hp-=damage;if(target.role==='Don'&&target.bonus&&target.hp<target.maxHp+1){target.bonus=false;log(g,target.name+' přišel o bonusový život Dona.');}
+ log(g,target.name+' ztratil '+damage+' život(y).');
+ if(target.hp<=0){if(living(g).length>2&&(target.hand.some(c=>c.kind==='heal')||target.equipment.some(c=>c.kind==='fakePassport'))){g.rescue={targetId:target.id,attackerId:attacker?.id||null,weaponKind:card.weaponKind||null};g.phase='rescue';log(g,target.name+' má možnost zachránit se na 1 život.');return 'rescue';}eliminatePlayer(g,attacker,target,card.weaponKind);}
+ else{if(target.character?.[0]==='Vinny “Pojistka” Mancini')draw(g,target,1);for(const p of living(g)){if(p.id!==target.id&&p.character?.[0]==='Rosa Moretti'&&p.used.rosaRound!==g.round){p.used.rosaRound=g.round;draw(g,p,1);}}}
+ return 'hit';
 }
 function startGame(room){
  const count=room.players.length;if(count<4||count>10)throw Error('Pro tři zcela unikátní postavy na hráče je nyní potřeba 4 až 10 hráčů. ');
@@ -66,7 +75,7 @@ function cardPlay(room,p,cardId,targetId){
   if(p.role==='Nájemný vrah'&&target.role==='Don'&&living(g).length>2)throw Error('Nájemný vrah může Dona napadnout až v souboji jeden na jednoho.');
   discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind,damage:weapon(p).kind==='weaponSniper'&&p.playedThisTurn===0?2:1};g.phase='defense';
   log(g,p.name+' zahrál '+c.name+' proti hráči '+target.name+'.');
-  if(c.kind==='ambush'||(weapon(p).kind==='weaponKnife'&&distance(g,p,target)===1)){g.pending.unblockableEquipment=true;}
+  if(c.kind==='ambush'||weapon(p).kind==='weaponKnife'){g.pending.unblockableEquipment=true;}
   return;
  }
  if(c.kind==='dodge'||c.kind==='falseTrail')throw Error('Obrannou kartu lze zahrát pouze při reakci na útok.');
@@ -89,7 +98,7 @@ function defend(room,p,mode,cardId){
  if(mode==='redirect'){if(p.id===attack.targetId||p.character?.[0]!=='Marco Russo'||!p.alive||p.used.marcoRound===g.round)throw Error('Nemůžeš převzít tento útok.');p.used.marcoRound=g.round;attack.targetId=p.id;log(g,p.name+' převzal útok díky schopnosti Ochránce.');return;}
  if(attack.targetId!==p.id)throw Error('Tento útok není namířen na tebe.');
  if(mode==='card'){const c=p.hand.find(x=>x.id===cardId&&['dodge','falseTrail'].includes(x.kind));if(!c)throw Error('Vybraná obranná karta není v ruce.');discard(g,p,c);g.pending=null;g.phase='action';if(c.kind==='falseTrail'&&attacker?.hand.length){const lost=attacker.hand.splice(Math.floor(Math.random()*attacker.hand.length),1)[0];g.discard.push(lost);}log(g,p.name+' se ubránil kartou '+c.name+'.');}
- else if(mode==='take'){g.pending=null;g.phase='action';const result=applyDamage(g,attacker,p,{...attack.card,weaponKind:attack.weaponKind,ignoreEquipment:!!attack.unblockableEquipment});log(g,result==='blocked'?p.name+' útok zrušil vybavením.':p.name+' se nebránil.');}
+ else if(mode==='take'){g.pending=null;g.phase='action';const result=applyDamage(g,attacker,p,{...attack.card,damage:attack.damage,weaponKind:attack.weaponKind,ignoreEquipment:!!attack.unblockableEquipment});log(g,result==='blocked'?p.name+' útok zrušil vybavením.':p.name+' se nebránil.');}
  else throw Error('Neplatná obranná volba.');winCheck(g);
 }
 function useAbility(room,p,payload,sendPrivate){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Schopnost lze použít pouze během vlastního tahu.');const name=p.character?.[0],target=g.players.find(x=>x.id===payload.targetId&&x.alive&&x.id!==p.id);const chosen=p.hand.find(x=>x.id===payload.cardId);
@@ -120,6 +129,7 @@ export function handleGameEvent(room,playerId,event,payload={},sendPrivate=()=>{
  if(event==="game:draw"){const g=room.game;if(!g||g.phase!=="draw"||!current(g,p)||p.drewThisTurn)throw Error("Dobírání teď není dostupné.");const c=p.character?.[0];let n=2;if(c==="Thomas Reed"&&p.hand.length<=2)n++;if(c==="Frank Sullivan"&&!p.hand.some(x=>x.kind.startsWith("defense")))n++;if(c==="Catherine Walsh")n++;if(p.equipment.some(x=>x.kind==="watch"))n++;draw(g,p,n);if(c==="Catherine Walsh"&&p.hand.length)g.discard.push(p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0]);if(p.equipment.some(x=>x.kind==="watch")&&p.hand.length)g.discard.push(p.hand.splice(Math.floor(Math.random()*p.hand.length),1)[0]);p.drewThisTurn=true;g.phase="action";log(g,`${p.name} si dobral ${n} karty.`);return;}
  if(event==="card:play"){const g=room.game;if(!g||!p.drewThisTurn)throw Error("Nejdřív si dober karty.");if(!p.hand.find(x=>x.id===payload.cardId))throw Error("Tuto kartu nemáš v ruce.");cardPlay(room,p,payload.cardId,payload.targetId);p.playedThisTurn=(p.playedThisTurn||0)+1;return;}
  if(event==="defense:respond"){defend(room,p,payload.mode,payload.cardId);return;}
+ if(event==="rescue:respond"){const g=room.game;if(!g||g.phase!=="rescue"||g.rescue?.targetId!==p.id)throw Error("Teď se nemůžeš zachránit.");if(payload.method==="doctor"){const c=p.hand.find(x=>x.id===payload.cardId&&x.kind==="heal");if(!c)throw Error("Nemáš Podzemního doktora.");discard(g,p,c);}else if(payload.method==="passport"){const c=p.equipment.find(x=>x.kind==="fakePassport");if(!c)throw Error("Nemáš Falešný pas.");p.equipment.splice(p.equipment.indexOf(c),1);g.discard.push(c);}else if(payload.method!=="decline")throw Error("Neplatná možnost záchrany.");const rescue=g.rescue;g.rescue=null;if(payload.method==="decline"){const attacker=g.players.find(x=>x.id===rescue.attackerId);eliminatePlayer(g,attacker,p,rescue.weaponKind);}else{p.hp=1;g.phase="action";log(g,p.name+" se zachránil a zůstává na 1 životě.");}return;}
  if(event==="ability:use"){useAbility(room,p,payload,sendPrivate);return;}
  if(event==="turn:end"){if(!p.drewThisTurn)throw Error("Nejdřív si dober karty.");endTurn(room,p);return;}
  throw Error("Neznámá herní akce.");
