@@ -31,6 +31,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health") return json({ ok: true, service: "mafia-underworld", runtime: "cloudflare-workers" });
+    if (url.pathname === "/api/dev/status") return json({ configured: !!(env.DEV_USERNAME && env.DEV_PASSWORD && env.DEV_SECRET), username: !!env.DEV_USERNAME, password: !!env.DEV_PASSWORD, secret: !!env.DEV_SECRET, environment: env.ENVIRONMENT || "unknown" });
     if (url.pathname === "/api/dev/auth" && request.method === "POST") {
       const body=await request.json().catch(()=>({}));
       if(!env.DEV_USERNAME||!env.DEV_PASSWORD||!env.DEV_SECRET) return json({error:"Dev režim není nakonfigurován. Nastav DEV_USERNAME, DEV_PASSWORD a DEV_SECRET v Cloudflare Worker secrets."},503);
