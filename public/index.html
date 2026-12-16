@@ -35,11 +35,11 @@ class CloudflareGameSocket {
       this.dispatch('connect_error',err);
     }
   }
-  async openRoomSocket(code, playerId) {
-    this.code=code; this.playerId=playerId;
+  async openRoomSocket(code, playerId, playerToken) {
+    this.code=code; this.playerId=playerId; this.playerToken=playerToken||this.playerToken; if(this.playerToken){localStorage.setItem("mafia.roomCode",code);localStorage.setItem("mafia.playerToken",this.playerToken);}
     if(this.ws) this.ws.close();
     const scheme=location.protocol==='https:'?'wss:':'ws:';
-    const ws=new WebSocket(`${scheme}//${location.host}/ws/${encodeURIComponent(code)}?playerId=${encodeURIComponent(playerId)}`);
+    const ws=new WebSocket(`${scheme}//${location.host}/ws/${encodeURIComponent(code)}?playerId=${encodeURIComponent(playerId)}&playerToken=${encodeURIComponent(this.playerToken||"")}`);
     this.ws=ws; this.connecting=true; this.connected=false;
     ws.onopen=()=>{this.connecting=false;this.connected=true;this.dispatch('connect');};
     ws.onmessage=e=>{let packet;try{packet=JSON.parse(e.data);}catch{return;}this.dispatch(packet.event,packet.payload);};
