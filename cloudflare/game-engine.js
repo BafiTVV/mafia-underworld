@@ -1,4 +1,4 @@
-import { characters, roles, roleSets, cardDefs } from "../shared/gameData.js";
+import { characters, roles, roleSets, cardDefs } from "./game-data.js";
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomCode = () => Array.from({length:5},()=>alphabet[Math.floor(Math.random()*alphabet.length)]).join('');
 const uid = () => Math.random().toString(36).slice(2,10);
