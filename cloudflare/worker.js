@@ -107,10 +107,10 @@ export class RoomDurableObject {
       const pair = new WebSocketPair();
       const client = pair[0], server = pair[1];
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ playerId });
+      server.serializeAttachment({ playerId: player.id });
       player.connected = true;
       await this.ctx.storage.put("room", room);
-      server.send(JSON.stringify({ event: "room:state", payload: publicRoomState(room, playerId) }));
+      server.send(JSON.stringify({ event: "room:state", payload: publicRoomState(room, player.id) }));
       this.broadcast(room);
       return new Response(null, { status: 101, webSocket: client });
     }
