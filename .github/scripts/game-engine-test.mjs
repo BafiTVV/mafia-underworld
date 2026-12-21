@@ -270,4 +270,23 @@ const quiet=()=>{};
   assert.equal(vera.hand.length,1);
   assert.notEqual(vera.hand[0].id,payment.id);
 }
-console.log("PASS: Sophia ability toll,  Capone shield, Sophia toll,  Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players,g}=fixture();
+  const frankie=players[0],target=players[1];
+  frankie.character=["Frankie “Kulomet” Castellano",4,"Střelec","Test"];
+  const dodge=card("dodge","frankie-dodge");frankie.hand=[dodge];
+  handleGameEvent(room,frankie.id,"card:play",{cardId:dodge.id,targetId:target.id},quiet);
+  assert.equal(g.phase,"defense");
+  assert.equal(g.pending.targetId,target.id);
+  assert.equal(frankie.hand.length,0);
+}
+{
+  const {room,players,g}=fixture();
+  const shooter=players[0],target=players[1];
+  shooter.equipment=[card("weaponSniper","sniper")];
+  shooter.hand=[card("execution","sniper-shot")];
+  shooter.playedThisTurn=2;
+  handleGameEvent(room,shooter.id,"card:play",{cardId:shooter.hand[0].id,targetId:target.id},quiet);
+  assert.equal(g.pending.damage,2,"Sniper damage depends on whether another attack was made, not other cards played.");
+}
+console.log("PASS: Frankie attack conversion and sniper,  Sophia ability toll,  Capone shield, Sophia toll,  Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
