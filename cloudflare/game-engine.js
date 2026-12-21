@@ -70,7 +70,7 @@ function nextTurn(g){if(g.phase==='finished')return;let loops=0;do{g.turn=(g.tur
 function advanceGangWar(g){if(g.phase==='finished')return;if(g.rescue){g.phase='rescue';return;}while(g.gangWar&&g.gangWar.index<g.gangWar.queue.length){const target=g.players.find(x=>x.id===g.gangWar.queue[g.gangWar.index]);if(!target?.alive){g.gangWar.index++;continue;}g.phase='gang-war';return;}g.gangWar=null;g.phase='action';winCheck(g);}
 function cardPlay(room,p,cardId,targetId,payload={}){
  const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď není tvůj tah.');if(p.skipActionThisTurn)throw Error('Kvůli Zkorumpovanému poldovi musíš vynechat hraní karet.');
- let c=p.hand.find(x=>x.id===cardId);if(!c)throw Error('Tuto kartu nemáš v ruce.');
+ let c=p.hand.find(x=>x.id===cardId);if(!c)throw Error('Tuto kartu nemáš v ruce.');if(p.character?.[0]==='Frankie “Kulomet” Castellano'&&c.kind==='dodge')c={...c,kind:'execution'};
  const target=g.players.find(x=>x.id===targetId&&x.alive&&x.id!==p.id);
  if(target?.character?.[0]==='Sophia “Černá vdova” Bellini'&&!payload.bypassSophia&&['extortion','arson'].includes(c.kind)){g.choice={kind:'sophiaToll',targetId:p.id,sourceId:target.id,cardId:c.id,targetIdForAction:target.id};g.phase='choice';log(g,p.name+' musí nejprve odevzdat kartu Sophii, jinak akce neproběhne.');return;}
  if(target?.character?.[0]==='Daniel Brooks'&&target.used.danielRound!==g.round&&!payload.bypassDaniel&&['execution','ambush','extortion','arson','settleScore'].includes(c.kind)){g.choice={kind:'danielEscape',targetId:target.id,sourceId:p.id,cardId:c.id,targetIdForAction:target.id};g.phase='choice';log(g,target.name+' může uniknout přímo cílenému efektu karty.');return;}
@@ -83,7 +83,7 @@ function cardPlay(room,p,cardId,targetId,payload={}){
   if(!target)throw Error('Vyber platný cíl.');
   const range=weapon(p).range+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&weapon(p).kind.startsWith('weapon')&&weapon(p).range===1?1:0);if(distance(g,p,target)>range)throw Error('Cíl je mimo dostřel.');
   if(p.role==='Pravá ruka'&&target.role==='Don')throw Error('Pravá ruka nesmí přímo zaútočit na Dona.');
-  discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind,damage:(weapon(p).kind==='weaponSniper'&&p.playedThisTurn===0?2:1)+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&distance(g,p,target)===1&&!target.equipment.some(x=>x.group==='blue')?1:0),noDodge:p.character?.[0]==='Vito “Řezník” Moretti'&&c.kind==='execution'&&p.playedThisTurn===0};g.phase='defense';
+  discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind,damage:(weapon(p).kind==='weaponSniper'&&!g.attackUsed?2:1)+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&distance(g,p,target)===1&&!target.equipment.some(x=>x.group==='blue')?1:0),noDodge:p.character?.[0]==='Vito “Řezník” Moretti'&&c.kind==='execution'&&p.playedThisTurn===0};g.phase='defense';
   log(g,p.name+' zahrál '+c.name+' proti hráči '+target.name+'.');
   if(c.kind==='ambush'||weapon(p).kind==='weaponKnife'){g.pending.unblockableEquipment=true;}
   return;
@@ -97,7 +97,7 @@ function cardPlay(room,p,cardId,targetId,payload={}){
  else if(c.kind==='arson'){if(!target)throw Error('Vyber soupeře.');discard(g,p,c);const lostIndex=target.equipment.findIndex(x=>x.group==='blue');if(lostIndex>=0){const lost=target.equipment.splice(lostIndex,1)[0];g.discard.push(lost);}else if(target.hand.length)g.discard.push(target.hand.shift());if(p.character?.[0]==='Sal “Pyroman” DeLuca')draw(g,p,1);}
  else if(c.kind==='settleScore'){if(!target)throw Error('Vyber soupeře.');if(!p.hand.some(x=>x.kind==='execution'))throw Error('Na zahájení souboje potřebuješ Popravu.');discard(g,p,c);g.duel={challengerId:p.id,targetId:target.id,nextId:target.id};g.phase='duel';log(g,p.name+' vyzval '+target.name+' na Vyřizování účtů. '+target.name+' musí odhodit Popravu, nebo ztrácí 1 život.');return;}
  else if(c.kind==='launder'){const ids=Array.isArray(payload.cardIds)?[...new Set(payload.cardIds)]:[];const selected=ids.map(id=>p.hand.find(x=>x.id===id)).filter(Boolean);if(selected.length<1||selected.length>3)throw Error('Praní peněz vyžaduje odhození 1 až 3 karet.');discard(g,p,c);for(const item of selected)discard(g,p,item);draw(g,p,selected.length+1);}
- else if(c.kind==='raid'){discard(g,p,c);for(const t of living(g)){if(t.id===p.id)continue;const gear=t.equipment.find(x=>x.group==='blue');if(gear){t.equipment.splice(t.equipment.indexOf(gear),1);g.discard.push(gear);}else if(t.hand.length>=2){g.discard.push(t.hand.pop(),t.hand.pop());}else applyDamage(g,p,t,{weaponKind:'raid'});}}
+ else if(c.kind==='raid'){discard(g,p,c);for(const t of living(g)){if(t.id===p.id)continue;const gear=t.equipment.find(x=>x.group==='blue');if(gear){t.equipment.splice(t.equipment.indexOf(gear),1);g.discard.push(gear);if(p.character?.[0]==='Sal “Pyroman” DeLuca')draw(g,p,1);}else if(t.hand.length>=2){g.discard.push(t.hand.pop(),t.hand.pop());}else applyDamage(g,p,t,{weaponKind:'raid'});}}
  else if(c.kind==='gangWar'){discard(g,p,c);g.gangWar={attackerId:p.id,queue:living(g).filter(t=>t.id!==p.id).map(t=>t.id),index:0};g.phase='gang-war';advanceGangWar(g);return;}
  else throw Error('Efekt této karty zatím není podporován.');
  log(g,p.name+' zahrál kartu '+c.name+'.');winCheck(g);
