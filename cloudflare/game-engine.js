@@ -44,7 +44,7 @@ function eliminatePlayer(g,attacker,target,weaponKind){
  if(target.role==='Don'){const successor=living(g).find(p=>p.role==='Pravá ruka');if(successor){successor.role='Don';successor.bonus=false;successor.maxHp=successor.character?.[1]||successor.maxHp;successor.hp=Math.min(successor.hp,successor.maxHp);for(const holder of living(g)){const cop=holder.equipment.find(x=>x.kind==='corruptCop'&&x.targetId===successor.id);if(cop){holder.equipment.splice(holder.equipment.indexOf(cop),1);g.discard.push(cop);}}g.donSuccession={playerId:successor.id,name:successor.name};log(g,'Novým Donem se stává '+successor.name+'.');}}
  if(team(target.role)==='law'&&attacker?.alive){draw(g,attacker,3);log(g,attacker.name+' získal 3 karty za vyřazení vyšetřovatele.');}
  if(attacker?.role==='Don'&&team(target.role)==='mafia'&&!['carBomb','gangWar','raid'].includes(weaponKind)){for(const c of [...attacker.hand,...attacker.equipment])g.discard.push(c);attacker.hand=[];attacker.equipment=[];log(g,'Don byl potrestán za vyřazení člena vlastní mafie.');}
- for(const p of living(g)){if(p.character?.[0]==='Jack Malone'&&!p.used.malone){p.used.malone=true;draw(g,p,2);}if(p.character?.[0]==='Matteo “Hrobař” Greco'&&p.id!==target.id){p.hp=Math.min(p.maxHp,p.hp+1);p.hand.push(...dropped.filter(c=>c.group==='brown'||c.group==='blue'||c.group==='weapon'));}}
+ for(const p of living(g)){if(p.character?.[0]==='Jack Malone'&&!p.used.malone){p.used.malone=true;draw(g,p,1);}if(p.character?.[0]==='Matteo “Hrobař” Greco'&&p.id!==target.id){p.hp=Math.min(p.maxHp,p.hp+1);p.hand.push(...dropped.filter(c=>c.group==='brown'||c.group==='blue'||c.group==='weapon'));}}
  winCheck(g);
 }
 function applyDamage(g,attacker,target,card={}){
