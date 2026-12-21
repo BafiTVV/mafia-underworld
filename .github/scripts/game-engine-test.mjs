@@ -212,6 +212,8 @@ const quiet=()=>{};
   assert.equal(first.hp,3);
   handleGameEvent(room,second.id,"gangwar:respond",{},quiet);
   assert.equal(second.hp,2);
+  handleGameEvent(room,players[3].id,"gangwar:respond",{},quiet);
+  assert.equal(players[3].hp,2);
   assert.equal(g.phase,"action");
   assert.equal(g.gangWar,null);
 }
