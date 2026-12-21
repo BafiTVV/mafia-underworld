@@ -215,4 +215,19 @@ const quiet=()=>{};
   assert.equal(g.gangWar,null);
 }
 
-console.log("PASS: interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players,g}=fixture();
+  const attacker=players[0], daniel=players[1];
+  daniel.character=["Daniel Brooks",4,"Řidič","Test"];
+  const shot=card("execution","daniel-shot");attacker.hand=[shot];
+  handleGameEvent(room,attacker.id,"card:play",{cardId:shot.id,targetId:daniel.id},quiet);
+  assert.equal(g.phase,"choice");
+  assert.equal(g.choice.kind,"danielEscape");
+  handleGameEvent(room,daniel.id,"choice:respond",{choice:"escape"},quiet);
+  assert.equal(g.phase,"action");
+  assert.equal(daniel.used.danielRound,g.round);
+  assert.equal(attacker.hand.length,0);
+  assert.equal(daniel.hp,3);
+}
+
+console.log("PASS: Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
