@@ -202,7 +202,7 @@ export class RoomDurableObject {
       const playerId = params.get("playerId");
       const playerToken = params.get("playerToken");
       const devView=params.get("dev")==="1"&&room.devMode;
-      const player = devView?room.players.find(p=>p.id===playerId):room.players.find(p => p.id === playerId && (!playerToken || p.token === playerToken)) || room.players.find(p => p.token && p.token === playerToken);
+      const player = devView?room.players.find(p=>p.id===playerId):playerToken?room.players.find(p => p.id === playerId && p.token === playerToken) || room.players.find(p => p.token && p.token === playerToken):null;
       if (!player) return json({ error: "Hráč v místnosti neexistuje nebo token není platný." }, 403);
       const pair = new WebSocketPair();
       const client = pair[0], server = pair[1];
