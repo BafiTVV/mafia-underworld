@@ -39,6 +39,7 @@ function eliminatePlayer(g,attacker,target,weaponKind){
  if(weaponKind==='weaponKnife'&&attacker?.alive){attacker.hand.push(...target.hand);target.hand=[];}
  for(const c of dropped)g.discard.push(c);target.hand=[];target.equipment=[];
  log(g,target.name+' byl vyřazen. Jeho role: '+target.role+'.');
+ if(target.role==='Don'){const successor=living(g).find(p=>p.role==='Pravá ruka');if(successor){successor.role='Don';successor.bonus=true;successor.hp+=1;log(g,successor.name+' přebírá vedení mafie a stává se novým Donem.');}}
  if(team(target.role)==='law'&&attacker?.alive){draw(g,attacker,3);log(g,attacker.name+' získal 3 karty za vyřazení vyšetřovatele.');}
  if(attacker?.role==='Don'&&team(target.role)==='mafia'){for(const c of [...attacker.hand,...attacker.equipment])g.discard.push(c);attacker.hand=[];attacker.equipment=[];log(g,'Don byl potrestán za vyřazení člena vlastní mafie.');}
  for(const p of living(g)){if(p.character?.[0]==='Jack Malone'&&!p.used.malone){p.used.malone=true;draw(g,p,2);}if(p.character?.[0]==='Matteo “Hrobař” Greco'&&p.id!==target.id){p.hp=Math.min(p.maxHp,p.hp+1);p.hand.push(...dropped.filter(c=>c.group==='brown'||c.group==='blue'||c.group==='weapon'));}}
@@ -47,8 +48,8 @@ function eliminatePlayer(g,attacker,target,weaponKind){
 function applyDamage(g,attacker,target,card={}){
  if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='limousine')&&!target.used.limousineRound){target.used.limousineRound=g.round;log(g,target.name+' zrušil útok díky Neprůstřelné limuzíně.');return 'blocked';}
  if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='guard')&&!target.used.guard){target.used.guard=true;log(g,target.name+' zrušil útok osobním strážcem.');return 'blocked';}
- if(target.character?.[0]==='Alberto Marino'&&!target.used.lawyer&&target.hp<=1){target.used.lawyer=true;target.hp=1;log(g,target.name+' přežil díky schopnosti Právník.');return 'saved';}
- const damage=card.damage||1;target.hp-=damage;if(target.role==='Don'&&target.bonus&&target.hp<target.maxHp+1){target.bonus=false;log(g,target.name+' přišel o bonusový život Dona.');}
+ const damage=card.damage||1;if(target.character?.[0]==='Alberto Marino'&&!target.used.lawyer&&target.hp-damage<=0){target.used.lawyer=true;target.hp=2;log(g,target.name+' přežil díky schopnosti Právník a zůstává na 2 životech.');return 'saved';}
+ target.hp-=damage;if(target.role==='Don'&&target.bonus&&target.hp<target.maxHp+1){target.bonus=false;log(g,target.name+' přišel o bonusový život Dona.');}
  log(g,target.name+' ztratil '+damage+' život(y).');
  if(target.hp<=0){if(living(g).length>2&&(target.hand.some(c=>c.kind==='heal')||target.equipment.some(c=>c.kind==='fakePassport'))){g.rescue={targetId:target.id,attackerId:attacker?.id||null,weaponKind:card.weaponKind||null};g.phase='rescue';log(g,target.name+' má možnost zachránit se na 1 život.');return 'rescue';}eliminatePlayer(g,attacker,target,card.weaponKind);}
  else{if(target.character?.[0]==='Vinny “Pojistka” Mancini')draw(g,target,1);for(const p of living(g)){if(p.id!==target.id&&p.character?.[0]==='Rosa Moretti'&&p.used.rosaRound!==g.round){p.used.rosaRound=g.round;draw(g,p,1);}}}
@@ -104,7 +105,8 @@ function defend(room,p,mode,cardId){
 function useAbility(room,p,payload,sendPrivate){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Schopnost lze použít pouze během vlastního tahu.');const name=p.character?.[0],target=g.players.find(x=>x.id===payload.targetId&&x.alive&&x.id!==p.id);const chosen=p.hand.find(x=>x.id===payload.cardId);
  const onceTurn=['Isabella Moretti','Elena Rossi','Bruno Costa','Vera Conti','Vittorio Romano','Giuseppe Moretti','Samuel Cooper','Lorenzo De Luca','Edward Collins','Charles Bennett'];const onceRound=['Nico Ferraro'];const onceGame=['Antonio Bellucci'];
  if(onceTurn.includes(name)&&p.used.abilityTurn===g.round+':'+p.id)throw Error('Tuto schopnost už jsi v tomto tahu použil.');if(onceRound.includes(name)&&p.used.abilityRound===g.round)throw Error('Tuto schopnost už jsi použil v tomto kole.');if(onceGame.includes(name)&&p.used.abilityGame)throw Error('Tuto schopnost už jsi použil v této partii.');
- if(['Isabella Moretti','Bruno Costa','Elena Rossi','Samuel Cooper','Giuseppe Moretti'].includes(name)){if(!chosen)throw Error('Vyber kartu, kterou odhodíš.');if(name==='Samuel Cooper'&&p.hp>=p.maxHp)throw Error('Máš plný počet životů.');discard(g,p,chosen);if(name==='Isabella Moretti')draw(g,p,2);else if(name==='Samuel Cooper')p.hp=Math.min(p.maxHp,p.hp+1);else draw(g,p,1);}
+ if(name==='Samuel Cooper'){const ids=Array.isArray(payload.cardIds)?[...new Set(payload.cardIds)]:[];const selected=ids.map(id=>p.hand.find(c=>c.id===id)).filter(Boolean);if(selected.length!==2)throw Error('Samuel musí odhodit přesně 2 karty.');if(p.hp>=p.maxHp)throw Error('Máš plný počet životů.');for(const c of selected)discard(g,p,c);p.hp=Math.min(p.maxHp,p.hp+1);}
+ else if(['Isabella Moretti','Bruno Costa','Elena Rossi','Giuseppe Moretti'].includes(name)){if(!chosen)throw Error('Vyber kartu, kterou odhodíš.');discard(g,p,chosen);if(name==='Isabella Moretti')draw(g,p,2);else draw(g,p,1);}
  else if(name==='Nico Ferraro'){if(!target||!target.hand.length)throw Error('Vyber hráče, který má kartu.');const secret=target.hand[Math.floor(Math.random()*target.hand.length)];sendPrivate(p.id,'private:peek',{player:target.name,card:secret.name});}
  else if(name==='Vera Conti'){if(!target||target.hand.length<4)throw Error('Vyber hráče, který má alespoň 4 karty.');p.hand.push(target.hand.splice(Math.floor(Math.random()*target.hand.length),1)[0]);}
  else if(name==='Vittorio Romano'){if(!p.playedThisTurn)throw Error('Nejdřív zahraj kartu.');draw(g,p,1);}
