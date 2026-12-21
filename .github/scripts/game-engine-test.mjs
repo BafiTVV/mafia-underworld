@@ -198,4 +198,21 @@ const quiet=()=>{};
   assert.equal(gino.hand[0].id,"gino-duel-reward");
 }
 
-console.log("PASS: launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players,g}=fixture();
+  const attacker=players[0], first=players[1], second=players[2];
+  const war=card("gangWar","gang-war-card"), defense=card("dodge","gang-war-dodge");
+  attacker.hand=[war]; first.hand=[defense]; second.hand=[];
+  handleGameEvent(room,attacker.id,"card:play",{cardId:war.id},quiet);
+  assert.equal(g.phase,"gang-war");
+  assert.equal(g.gangWar.queue[g.gangWar.index],first.id);
+  handleGameEvent(room,first.id,"gangwar:respond",{cardId:defense.id},quiet);
+  assert.equal(g.gangWar.queue[g.gangWar.index],second.id);
+  assert.equal(first.hp,3);
+  handleGameEvent(room,second.id,"gangwar:respond",{},quiet);
+  assert.equal(second.hp,2);
+  assert.equal(g.phase,"action");
+  assert.equal(g.gangWar,null);
+}
+
+console.log("PASS: interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
