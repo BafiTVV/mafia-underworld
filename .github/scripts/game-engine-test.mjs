@@ -174,7 +174,7 @@ const quiet=()=>{};
   matteo.character=["Matteo “Hrobař” Greco",4,"Sběratel","Test"];
   matteo.hp=2;
   const handCard=card("execution","matteo-hand");
-  const gear=card("limousine","matteo-gear");
+  const gear=card("stash","matteo-gear");
   const hidden=card("execution","matteo-stash");
   target.hand=[handCard];
   target.equipment=[{...gear,storedCard:hidden}];
