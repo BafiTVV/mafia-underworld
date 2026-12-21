@@ -129,4 +129,14 @@ const quiet=()=>{};
   assert.equal(p.hand.length,2); assert.equal(g.discard.length,1); assert.equal(g.phase,"draw");
 }
 
-console.log("PASS: stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players,g}=fixture(); const p=players[0];
+  const launder=card("launder","launder-1");
+  const selected=[card("heal","launder-a"),card("execution","launder-b")];
+  const keep=card("dodge","launder-keep");
+  p.hand=[launder,...selected,keep]; g.deck=[card("heal","draw-a"),card("heal","draw-b"),card("heal","draw-c")];
+  handleGameEvent(room,p.id,"card:play",{cardId:launder.id,cardIds:selected.map(x=>x.id)},quiet);
+  assert.equal(p.hand.length,4); assert.equal(g.discard.length,3); assert.equal(g.deck.length,0);
+}
+
+console.log("PASS: launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
