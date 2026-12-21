@@ -27,3 +27,4 @@ jobs:
           WRANGLER_PID=$!
           trap 'kill $WRANGLER_PID 2>/dev/null || true' EXIT
           node .github/scripts/smoke-test.mjs
+          node .github/scripts/game-engine-test.mjs
