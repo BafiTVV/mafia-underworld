@@ -126,10 +126,8 @@ function advanceCarBombs(g){
  const bombs=living(g).flatMap(owner=>owner.equipment.filter(c=>c.kind==='carBomb').map(card=>({owner,card})));
  for(const {owner,card} of bombs){
   if(!owner.alive||!owner.equipment.includes(card))continue;
-  if(!g.discard.length)continue;
-  const fuel=g.discard.pop();
   card.cards=Array.isArray(card.cards)?card.cards:[];
-  card.cards.push(fuel);
+  if(g.discard.length)card.cards.push(g.discard.pop());
   const alive=living(g),index=alive.findIndex(x=>x.id===owner.id),next=alive[(index+1)%alive.length];
   if(!next||next.id===owner.id)continue;
   owner.equipment.splice(owner.equipment.indexOf(card),1);
