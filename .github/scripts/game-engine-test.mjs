@@ -149,4 +149,23 @@ const quiet=()=>{};
   assert.equal(p.hand.length,4); assert.equal(g.discard.length,3); assert.equal(g.deck.length,0);
 }
 
+{
+  const {room,players}=fixture(); const vinny=players[1],observer=players[2];
+  vinny.character=["Vinny “Pojistka” Mancini",4,"Přeživší","Test"];
+  observer.character=["Rosa Moretti",4,"Matriarcha","Test"];
+  vinny.hp=1; vinny.hand=[];
+  const attacker=players[0];
+  const deckCard=card("heal","vinny-lethal-draw");
+  room.game.deck=[deckCard];
+  room.game.turn=0;
+  room.game.phase="action";
+  const { handleGameEvent: unused } = await import("../../cloudflare/game-engine.js");
+  // Lethal damage is resolved through the defense response path.
+  room.game.pending={attackerId:attacker.id,targetId:vinny.id,card:card("execution"),weaponKind:"none",damage:1};
+  room.game.phase="defense";
+  handleGameEvent(room,vinny.id,"defense:respond",{mode:"take"},quiet);
+  assert.equal(vinny.alive,false);
+  assert.equal(observer.hand.length,1,"Rosa Moretti draws when another player loses a life, including lethal damage.");
+}
+
 console.log("PASS: launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
