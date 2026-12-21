@@ -27,6 +27,7 @@ function draw(g,p,n=1){let got=0;for(let i=0;i<n;i++){if(!g.deck.length){if(!g.d
 function discard(g,p,c){const i=p.hand.findIndex(x=>x.id===c.id);if(i<0)return false;g.discard.push(p.hand.splice(i,1)[0]);return true;}
 function weapon(p){return [...p.equipment].reverse().find(x=>x.kind.startsWith('weapon'))||{range:1,kind:'none'};}
 function winCheck(g){
+ if(g.phase==='finished')return;
  const alive=living(g),don=alive.find(p=>p.role==='Don')||g.players.find(p=>p.role==='Don'),law=alive.filter(p=>team(p.role)==='law'),mafia=alive.filter(p=>team(p.role)==='mafia'),assassins=alive.filter(p=>p.role==='Nájemný vrah');
  if(alive.length===1&&alive[0].role==='Nájemný vrah'){g.winner=alive[0].name+' (Nájemný vrah)';g.phase='finished';}
  else if(!don?.alive){g.winner='Vyšetřovatelé';g.phase='finished';}
@@ -36,8 +37,9 @@ function winCheck(g){
 }
 function eliminatePlayer(g,attacker,target,weaponKind){
  const bombCount=target.equipment.filter(x=>x.kind==='carBomb').length;const dropped=[...target.hand,...target.equipment];target.alive=false;if(bombCount)log(g,'Časovaná nálož hráče '+target.name+' byla po jeho vyřazení odhozena.');if(g.calmUntil===target.id)g.calmUntil=null;
- if(weaponKind==='weaponKnife'&&attacker?.alive){attacker.hand.push(...target.hand);target.hand=[];}
- for(const c of dropped)g.discard.push(c);target.hand=[];target.equipment=[];
+ const knifeLoot=weaponKind==='weaponKnife'&&attacker?.alive?[...target.hand]:[];
+ if(knifeLoot.length)attacker.hand.push(...knifeLoot);
+ for(const c of dropped){if(!knifeLoot.includes(c))g.discard.push(c);}target.hand=[];target.equipment=[];
  log(g,target.name+' byl vyřazen. Jeho role: '+target.role+'.');
  if(target.role==='Don'){const successor=living(g).find(p=>p.role==='Pravá ruka');if(successor){successor.role='Don';successor.bonus=false;successor.maxHp=successor.character?.[1]||successor.maxHp;successor.hp=Math.min(successor.hp,successor.maxHp);for(const holder of living(g)){const cop=holder.equipment.find(x=>x.kind==='corruptCop'&&x.targetId===successor.id);if(cop){holder.equipment.splice(holder.equipment.indexOf(cop),1);g.discard.push(cop);}}g.donSuccession={playerId:successor.id,name:successor.name};log(g,'Novým Donem se stává '+successor.name+'.');}}
  if(team(target.role)==='law'&&attacker?.alive){draw(g,attacker,3);log(g,attacker.name+' získal 3 karty za vyřazení vyšetřovatele.');}
@@ -46,7 +48,7 @@ function eliminatePlayer(g,attacker,target,weaponKind){
  winCheck(g);
 }
 function applyDamage(g,attacker,target,card={}){
- if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='limousine')&&!target.used.limousineRound){target.used.limousineRound=g.round;log(g,target.name+' zrušil útok díky Neprůstřelné limuzíně.');return 'blocked';}
+ if(!card.ignoreEquipment&&!card.ignoreLimousine&&target.equipment.some(e=>e.kind==='limousine')&&!target.used.limousineRound){target.used.limousineRound=g.round;log(g,target.name+' zrušil útok díky Neprůstřelné limuzíně.');return 'blocked';}
  if(!card.ignoreEquipment&&target.equipment.some(e=>e.kind==='guard')&&!target.used.guard){target.used.guard=true;log(g,target.name+' zrušil útok osobním strážcem.');return 'blocked';}
  const damage=card.damage||1;if(target.character?.[0]==='Alberto Marino'&&!target.used.lawyer&&target.hp-damage<=0){target.used.lawyer=true;target.hp=1;log(g,target.name+' přežil díky schopnosti Právník a zůstává na 1 životě.');return 'saved';}
  target.hp-=damage;if(target.role==='Don'&&target.bonus&&target.hp<=target.maxHp){target.bonus=false;target.maxHp=target.character?.[1]||target.maxHp;target.hp=Math.min(target.hp,target.maxHp);log(g,target.name+' přišel o bonusový život Dona. Maximum se vrací na '+target.maxHp+' životů.');}
@@ -99,7 +101,7 @@ function defend(room,p,mode,cardId){
  if(mode==='redirect'){if(p.id===attack.targetId||p.character?.[0]!=='Marco Russo'||!p.alive||p.used.marcoRound===g.round)throw Error('Nemůžeš převzít tento útok.');p.used.marcoRound=g.round;attack.targetId=p.id;log(g,p.name+' převzal útok díky schopnosti Ochránce.');return;}
  if(attack.targetId!==p.id)throw Error('Tento útok není namířen na tebe.');
  if(mode==='card'){const c=p.hand.find(x=>x.id===cardId&&(['dodge','falseTrail'].includes(x.kind)||(p.character?.[0]==='Frankie “Kulomet” Castellano'&&x.kind==='execution')||(p.character?.[0]==='“Teflonový” Johnny Rizzo'&&['blue','weapon'].includes(x.group))));if(!c)throw Error('Vybraná obranná karta není v ruce.');if(attack.noDodge&&c.kind==='dodge')throw Error('Tento útok nelze zrušit Úhybem do stínu.');discard(g,p,c);g.pending=null;g.phase='action';if(c.kind==='falseTrail'&&attacker?.hand.length){const lost=attacker.hand.splice(Math.floor(Math.random()*attacker.hand.length),1)[0];g.discard.push(lost);}log(g,p.name+' se ubránil kartou '+c.name+'.');}
- else if(mode==='take'){g.pending=null;g.phase='action';const result=applyDamage(g,attacker,p,{...attack.card,damage:attack.damage,weaponKind:attack.weaponKind,ignoreEquipment:!!attack.unblockableEquipment});log(g,result==='blocked'?p.name+' útok zrušil vybavením.':p.name+' se nebránil.');}
+ else if(mode==='take'){g.pending=null;g.phase='action';const result=applyDamage(g,attacker,p,{...attack.card,damage:attack.damage,weaponKind:attack.weaponKind,ignoreEquipment:!!attack.unblockableEquipment,ignoreLimousine:attack.weaponKind==='weaponCarbine'});log(g,result==='blocked'?p.name+' útok zrušil vybavením.':p.name+' se nebránil.');}
  else throw Error('Neplatná obranná volba.');winCheck(g);
 }
 function useAbility(room,p,payload,sendPrivate){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Schopnost lze použít pouze během vlastního tahu.');const name=p.character?.[0],target=g.players.find(x=>x.id===payload.targetId&&x.alive&&x.id!==p.id);const chosen=p.hand.find(x=>x.id===payload.cardId);
