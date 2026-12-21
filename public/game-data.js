@@ -45,7 +45,7 @@ const cardDefs=[
 {name:'Zkorumpovaný polda',type:'Vybavení',desc:"Vyložíš před libovolného hráče (kromě Dona). Na začátku svého tahu si musí vybrat: buď vynechá fázi hraní karet, nebo ti odevzdá 1 náhodnou kartu z ruky a kartu odhodí.",kind:'corruptCop',qty:4,group:'blue',mark:'⚑'},
 {name:'Falešný pas',type:'Vybavení',desc:"Pojistka proti smrti. Kdykoli bys měl přijít o poslední život a nemáš léčení, odhoď tuto kartu ze stolu a přežiješ s 1 životem.",kind:'fakePassport',qty:2,group:'blue',mark:'▣'},
 {name:'Špeh v rodině',type:'Vybavení',desc:"Na začátku svého tahu (před dobráním karet) se můžeš podívat buď na vrchní 2 karty balíčku (jednu si necháš, druhou dáš naspod), nebo na 2 náhodné karty v ruce soupeře.",kind:'familySpy',qty:2,group:'blue',mark:'◉'},
-{name:'Tajná skrýš',type:'Vybavení',desc:"Na konci tahu můžeš pod tuto kartu schovat 1 kartu z ruky lícem dolů (nepočítá se do limitu ruky). Kdykoli během svého tahu ji můžeš vzít zpět a zahrát.",kind:'stash',qty:2,group:'blue',mark:'▤'},
+{name:'Tajná skrýš',type:'Vybavení',desc:"Během svého tahu můžeš pod tuto kartu schovat 1 kartu z ruky lícem dolů (nepočítá se do limitu ruky). Kdykoli během svého tahu ji můžeš vzít zpět a zahrát.",kind:'stash',qty:2,group:'blue',mark:'▤'},
 {name:'Černá listina',type:'Vybavení',desc:"Vyložíš před vybraného hráče. Všichni hráči ho vidí na vzdálenost o 1 menší a k obraně proti jakémukoli útoku musí vždy odhodit ještě 1 kartu navíc.",kind:'blacklist',qty:2,group:'blue',mark:'✕'},
 {name:'Časovaná nálož v autě',type:'Vybavení',desc:"Vyložíš před sebe. Na konci každého tahu na ni položíš 1 kartu z odhazovacího balíčku a pošleš ji hráči vlevo. Jakmile jsou pod ní 3 karty, nálož vybuchne a ubere hráči 2 životy.",kind:'carBomb',qty:2,group:'blue',mark:'⌛'},
 {name:'Consigliere',type:'Vybavení',desc:"Jednou za svůj tah můžeš zahrát vrchní hnědou kartu z odhazovacího balíčku, jako bys ji měl v ruce (karta se poté odstraní naspod dobíracího balíčku).",kind:'consigliere',qty:2,group:'blue',mark:'♣'},
@@ -55,4 +55,4 @@ const cardDefs=[
 {name:'Lovecká karabina',type:'Zbraň',desc:"Dostřel 3. Ignoruje bonus ke vzdálenosti z Neprůstřelné limuzíny (ale ne schopnosti postav).",kind:'weaponCarbine',range:3,qty:2,group:'weapon',mark:'⌖'},
 {name:'Odstřelovací puška',type:'Zbraň',desc:"Dostřel 4. Pokud v tomto tahu neprovedeš žádný jiný útok, tvůj jediný výstřel ubere cíli 2 životy.",kind:'weaponSniper',range:4,qty:2,group:'weapon',mark:'◎'}
 ];
-window.GAME_DATA = { characters, roles, roleSets, cardDefs };
+export { characters, roles, roleSets, cardDefs };
