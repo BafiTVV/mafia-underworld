@@ -83,7 +83,7 @@ function cardPlay(room,p,cardId,targetId,payload={}){
  }
  if(c.kind==='dodge'&&p.character?.[0]==='Frankie “Kulomet” Castellano'){c={...c,kind:'execution'};}if(c.kind==='execution'&&p.character?.[0]==='Frankie “Kulomet” Castellano'&&payload?.asDefense)throw Error('Tuto kartu zahraj v reakci na útok.');if(c.kind==='dodge'||c.kind==='falseTrail')throw Error('Obrannou kartu lze zahrát pouze při reakci na útok.');
  if(c.kind.startsWith('weapon')){const old=p.equipment.find(x=>x.kind.startsWith('weapon'));if(old){p.equipment.splice(p.equipment.indexOf(old),1);g.discard.push(old);}discard(g,p,c);p.equipment.push(c);log(g,p.name+' vyložil '+c.name+'.');return;}
- if(c.group==='blue'){if(p.equipment.some(x=>x.name===c.name))throw Error('Tuto modrou kartu už máš vyloženou.');if(['corruptCop','blacklist'].includes(c.kind)&&!target)throw Error('Vyber hráče, před kterého kartu vyložíš.');discard(g,p,c);if(['corruptCop','blacklist'].includes(c.kind)){const placed={...c,targetId:target.id};target.equipment.push(placed);}else p.equipment.push(c);log(g,p.name+' vyložil '+c.name+'.');return;}
+ if(c.group==='blue'){if(p.equipment.some(x=>x.name===c.name))throw Error('Tuto modrou kartu už máš vyloženou.');if(['corruptCop','blacklist'].includes(c.kind)&&!target)throw Error('Vyber hráče, před kterého kartu vyložíš.');discard(g,p,c);if(['corruptCop','blacklist'].includes(c.kind)){const placed={...c,targetId:target.id};target.equipment.push(placed);}else if(c.kind==='carBomb'){p.equipment.push({...c,cards:[]});}else p.equipment.push(c);log(g,p.name+' vyložil '+c.name+'.');return;}
  if(c.kind==='heal'){if(p.hp>=p.maxHp)throw Error('Máš plný počet běžných životů.');discard(g,p,c);p.hp=Math.min(p.maxHp,p.hp+1);}
  else if(c.kind==='feast'){discard(g,p,c);living(g).forEach(x=>x.hp=Math.min(x.maxHp,x.hp+1));draw(g,p,1);}
  else if(c.kind==='extortion'){if(!target||distance(g,p,target)!==1)throw Error('Výpalné lze použít pouze na hráče ve vzdálenosti 1.');discard(g,p,c);if(target.hand.length){g.choice={kind:'extortion',targetId:target.id,sourceId:p.id};g.phase='choice';log(g,target.name+' musí vybrat kartu, kterou odevzdá za Výpalné.');return;}else applyDamage(g,p,target,{});}
@@ -120,7 +120,28 @@ function useAbility(room,p,payload,sendPrivate){const g=room.game;if(g.phase!=='
  else throw Error('Tato schopnost je pasivní nebo reakční.');
  if(onceTurn.includes(name))p.used.abilityTurn=g.round+':'+p.id;if(onceRound.includes(name))p.used.abilityRound=g.round;log(g,`${p.name} použil schopnost postavy ${name}.`);
 }
-function endTurn(room,p){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď nemůžeš ukončit tah.');if(p.character?.[0]==='Paolo Vitale'&&p.hand.length===0)draw(g,p,2);const limit=p.hp+(p.equipment.some(x=>x.kind==='stash')?1:0);while(p.hand.length>limit)g.discard.push(p.hand.shift());log(g,`${p.name} ukončil tah.`);nextTurn(g);}
+function advanceCarBombs(g){
+ const bombs=living(g).flatMap(owner=>owner.equipment.filter(c=>c.kind==='carBomb').map(card=>({owner,card})));
+ for(const {owner,card} of bombs){
+  if(!owner.alive||!owner.equipment.includes(card))continue;
+  if(!g.discard.length)continue;
+  const fuel=g.discard.pop();
+  card.cards=Array.isArray(card.cards)?card.cards:[];
+  card.cards.push(fuel);
+  const alive=living(g),index=alive.findIndex(x=>x.id===owner.id),next=alive[(index+1)%alive.length];
+  if(!next||next.id===owner.id)continue;
+  owner.equipment.splice(owner.equipment.indexOf(card),1);
+  next.equipment.push(card);
+  log(g,'Časovaná nálož byla předána hráči '+next.name+'.');
+  if(card.cards.length>=3){
+   next.equipment.splice(next.equipment.indexOf(card),1);
+   g.discard.push(card,...card.cards);
+   log(g,'Časovaná nálož u hráče '+next.name+' explodovala.');
+   applyDamage(g,owner,next,{damage:2,weaponKind:'carBomb',ignoreEquipment:true});
+  }
+ }
+}
+function endTurn(room,p){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď nemůžeš ukončit tah.');if(p.character?.[0]==='Paolo Vitale'&&p.hand.length===0)draw(g,p,2);const limit=p.hp+(p.equipment.some(x=>x.kind==='stash')?1:0);while(p.hand.length>limit)g.discard.push(p.hand.shift());log(g,`${p.name} ukončil tah.`);advanceCarBombs(g);winCheck(g);if(g.phase!=='finished')nextTurn(g);}
 
 export function createPlayer(id,name) { return { id,name,ready:false,connected:false,role:null,character:null,hand:[],equipment:[],alive:true,used:{} }; }
 export function publicRoomState(room,viewerId) { const viewer=room.players.find(p=>p.id===viewerId); return viewer?publicState(room,viewer):null; }
