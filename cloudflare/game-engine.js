@@ -53,8 +53,9 @@ function applyDamage(g,attacker,target,card={}){
  const damage=card.damage||1;if(target.character?.[0]==='Alberto Marino'&&!target.used.lawyer&&target.hp-damage<=0){target.used.lawyer=true;target.hp=1;log(g,target.name+' přežil díky schopnosti Právník a zůstává na 1 životě.');return 'saved';}
  target.hp-=damage;if(target.role==='Don'&&target.bonus&&target.hp<=target.maxHp){target.bonus=false;target.maxHp=target.character?.[1]||target.maxHp;target.hp=Math.min(target.hp,target.maxHp);log(g,target.name+' přišel o bonusový život Dona. Maximum se vrací na '+target.maxHp+' životů.');}
  log(g,target.name+' ztratil '+damage+' život(y).');
+ if(target.character?.[0]==='Vinny “Pojistka” Mancini'){const wasEmpty=target.hand.length===0;draw(g,target,1);if(wasEmpty)target.used.vinnyRound=g.round;}
+ for(const observer of living(g)){if(observer.id!==target.id&&observer.character?.[0]==='Rosa Moretti'&&observer.used.rosaRound!==g.round){observer.used.rosaRound=g.round;draw(g,observer,1);}}
  if(target.hp<=0){if(living(g).length>2&&(target.hand.some(c=>c.kind==='heal')||target.equipment.some(c=>c.kind==='fakePassport'))){g.rescue={targetId:target.id,attackerId:attacker?.id||null,weaponKind:card.weaponKind||null};g.phase='rescue';log(g,target.name+' má možnost zachránit se na 1 život.');return 'rescue';}eliminatePlayer(g,attacker,target,card.weaponKind);}
- else{if(target.character?.[0]==='Vinny “Pojistka” Mancini'){const wasEmpty=target.hand.length===0;draw(g,target,1);if(wasEmpty)target.used.vinnyRound=g.round;}for(const p of living(g)){if(p.id!==target.id&&p.character?.[0]==='Rosa Moretti'&&p.used.rosaRound!==g.round){p.used.rosaRound=g.round;draw(g,p,1);}}}
  return 'hit';
 }
 function startGame(room){
