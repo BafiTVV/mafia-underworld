@@ -155,8 +155,8 @@ const quiet=()=>{};
   observer.character=["Rosa Moretti",4,"Matriarcha","Test"];
   vinny.hp=1; vinny.hand=[];
   const attacker=players[0];
-  const deckCard=card("execution","vinny-lethal-draw");
-  room.game.deck=[deckCard];
+  const deckCard=card("execution","vinny-lethal-draw"),rosaCard=card("heal","rosa-lethal-draw");
+  room.game.deck=[rosaCard,deckCard];
   room.game.turn=0;
   room.game.phase="action";
   // Lethal damage is resolved through the defense response path.
@@ -165,6 +165,7 @@ const quiet=()=>{};
   handleGameEvent(room,vinny.id,"defense:respond",{mode:"take"},quiet);
   assert.equal(vinny.alive,false);
   assert.equal(observer.hand.length,1,"Rosa Moretti draws when another player loses a life, including lethal damage.");
+  assert.equal(observer.hand[0].id,rosaCard.id);
 }
 
 {
