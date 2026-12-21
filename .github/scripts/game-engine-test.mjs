@@ -97,4 +97,22 @@ const quiet=()=>{};
   assert.equal(players[1].hp,1); assert.equal(players[1].equipment.some(x=>x.kind==="carBomb"),false);
 }
 
-console.log("PASS: stash, Consigliere, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players}=fixture(); const p=players[0];
+  p.character=["Dr. Viktor “Řezník z přístavu” Kovács",4,"Doktor","Test"];
+  p.hp=2; p.hand=[card("heal","doctor-brown-1"),card("execution","doctor-brown-2")];
+  handleGameEvent(room,p.id,"ability:use",{cardIds:p.hand.map(x=>x.id)},quiet);
+  assert.equal(p.hp,3); assert.equal(p.hand.length,0);
+}
+
+{
+  const {room,players,g}=fixture(); const p=players[0];
+  p.character=["Marco “Účetní” Ferretti",4,"Finančník","Test"];
+  const previous=card("heal","marco-top"),discarded=card("execution","marco-discard");
+  g.discard.push(previous); p.hand.push(discarded);
+  handleGameEvent(room,p.id,"ability:use",{cardId:discarded.id},quiet);
+  assert.equal(p.hand.length,1); assert.equal(p.hand[0].id,previous.id);
+  assert.equal(g.discard.at(-1).id,discarded.id);
+}
+
+console.log("PASS: stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
