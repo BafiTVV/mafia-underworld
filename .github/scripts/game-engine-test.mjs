@@ -289,4 +289,27 @@ const quiet=()=>{};
   handleGameEvent(room,shooter.id,"card:play",{cardId:shooter.hand[0].id,targetId:target.id},quiet);
   assert.equal(g.pending.damage,2,"Sniper damage depends on whether another attack was made, not other cards played.");
 }
-console.log("PASS: Frankie attack conversion and sniper,  Sophia ability toll,  Capone shield, Sophia toll,  Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players,g}=fixture();
+  const attacker=players[0],capone=players[1];
+  capone.character=["Al “Kmotr” Capone",4,"Boss","Test"];capone.used.caponeShield=true;
+  const war=card("gangWar","capone-global-war"),payment=card("heal","capone-global-payment");
+  attacker.hand=[war,payment];
+  handleGameEvent(room,attacker.id,"card:play",{cardId:war.id},quiet);
+  assert.equal(g.choice.kind,"caponeTollGlobal");
+  handleGameEvent(room,attacker.id,"choice:respond",{cardId:payment.id},quiet);
+  assert.equal(g.phase,"gang-war");
+  assert.equal(capone.hand.some(x=>x.id===payment.id),true);
+}
+{
+  const {room,players,g}=fixture();
+  const attacker=players[0],daniel=players[1];
+  daniel.character=["Daniel Brooks",4,"Řidič","Test"];
+  const blacklist=card("blacklist","daniel-blacklist");attacker.hand=[blacklist];
+  handleGameEvent(room,attacker.id,"card:play",{cardId:blacklist.id,targetId:daniel.id},quiet);
+  assert.equal(g.choice.kind,"danielEscape");
+  handleGameEvent(room,daniel.id,"choice:respond",{choice:"escape"},quiet);
+  assert.equal(daniel.equipment.length,0);
+  assert.equal(attacker.hand.length,0);
+}
+console.log("PASS: Capone mass protection and Daniel blue-card escape,  Frankie attack conversion and sniper,  Sophia ability toll,  Capone shield, Sophia toll,  Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
