@@ -230,4 +230,29 @@ const quiet=()=>{};
   assert.equal(daniel.hp,3);
 }
 
-console.log("PASS: Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players,g}=fixture();
+  const capone=players[1],attacker=players[0];
+  capone.character=["Al “Kmotr” Capone",4,"Boss","Test"];capone.used.caponeShield=true;
+  const shot=card("execution","capone-shot");attacker.hand=[shot];
+  handleGameEvent(room,attacker.id,"card:play",{cardId:shot.id,targetId:capone.id},quiet);
+  assert.equal(g.choice.kind,"caponeToll");
+  const payment=card("heal","capone-payment");attacker.hand.push(payment);
+  handleGameEvent(room,attacker.id,"choice:respond",{cardId:payment.id},quiet);
+  assert.equal(capone.hand[0].id,payment.id);
+  assert.equal(g.phase,"defense");
+}
+{
+  const {room,players,g}=fixture();
+  const attacker=players[0],sophia=players[1];
+  sophia.character=["Sophia “Černá vdova” Bellini",4,"Manipulátorka","Test"];
+  const extortion=card("extortion","sophia-extortion"),payment=card("heal","sophia-payment");
+  attacker.hand=[extortion,payment];
+  handleGameEvent(room,attacker.id,"card:play",{cardId:extortion.id,targetId:sophia.id},quiet);
+  assert.equal(g.choice.kind,"sophiaToll");
+  handleGameEvent(room,attacker.id,"choice:respond",{cardId:payment.id},quiet);
+  assert.equal(sophia.hand[0].id,payment.id);
+  assert.equal(g.choice.kind,"extortion");
+  assert.equal(g.phase,"choice");
+}
+console.log("PASS: Capone shield, Sophia toll,  Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
