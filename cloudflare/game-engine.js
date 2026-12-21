@@ -104,7 +104,7 @@ function defend(room,p,mode,cardId){
  else if(mode==='take'){g.pending=null;g.phase='action';const result=applyDamage(g,attacker,p,{...attack.card,damage:attack.damage,weaponKind:attack.weaponKind,ignoreEquipment:!!attack.unblockableEquipment,ignoreLimousine:attack.weaponKind==='weaponCarbine'});log(g,result==='blocked'?p.name+' útok zrušil vybavením.':p.name+' se nebránil.');}
  else throw Error('Neplatná obranná volba.');winCheck(g);
 }
-function useAbility(room,p,payload,sendPrivate){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Schopnost lze použít pouze během vlastního tahu.');const name=p.character?.[0],target=g.players.find(x=>x.id===payload.targetId&&x.alive&&x.id!==p.id);const chosen=p.hand.find(x=>x.id===payload.cardId);
+function useAbility(room,p,payload,sendPrivate){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Schopnost lze použít pouze během vlastního tahu.');if(p.skipActionThisTurn)throw Error('Kvůli Zkorumpovanému poldovi musíš vynechat fázi hraní karet.');const name=p.character?.[0],target=g.players.find(x=>x.id===payload.targetId&&x.alive&&x.id!==p.id);const chosen=p.hand.find(x=>x.id===payload.cardId);
  const onceTurn=['Isabella Moretti','Elena Rossi','Bruno Costa','Vera Conti','Vittorio Romano','Giuseppe Moretti','Samuel Cooper','Lorenzo De Luca','Edward Collins','Charles Bennett'];const onceRound=['Nico Ferraro'];const onceGame=['Antonio Bellucci'];
  if(onceTurn.includes(name)&&p.used.abilityTurn===g.round+':'+p.id)throw Error('Tuto schopnost už jsi v tomto tahu použil.');if(onceRound.includes(name)&&p.used.abilityRound===g.round)throw Error('Tuto schopnost už jsi použil v tomto kole.');if(onceGame.includes(name)&&p.used.abilityGame)throw Error('Tuto schopnost už jsi použil v této partii.');
  if(name==='Samuel Cooper'){const ids=Array.isArray(payload.cardIds)?[...new Set(payload.cardIds)]:[];const selected=ids.map(id=>p.hand.find(c=>c.id===id)).filter(Boolean);if(selected.length!==2)throw Error('Samuel musí odhodit přesně 2 karty.');if(p.hp>=p.maxHp)throw Error('Máš plný počet životů.');for(const c of selected)discard(g,p,c);p.hp=Math.min(p.maxHp,p.hp+1);}
@@ -141,7 +141,7 @@ function advanceCarBombs(g){
   }
  }
 }
-function endTurn(room,p){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď nemůžeš ukončit tah.');if(p.skipActionThisTurn){p.skipActionThisTurn=false;}if(p.character?.[0]==='Paolo Vitale'&&p.hand.length===0)draw(g,p,2);const limit=p.hp+(p.equipment.some(x=>x.kind==='stash')?1:0);while(p.hand.length>limit)g.discard.push(p.hand.shift());log(g,`${p.name} ukončil tah.`);advanceCarBombs(g);winCheck(g);if(g.phase!=='finished')nextTurn(g);}
+function endTurn(room,p){const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď nemůžeš ukončit tah.');if(p.skipActionThisTurn){p.skipActionThisTurn=false;}if(p.character?.[0]==='Paolo Vitale'&&p.hand.length===0)draw(g,p,2);const limit=p.hp;while(p.hand.length>limit)g.discard.push(p.hand.shift());log(g,`${p.name} ukončil tah.`);advanceCarBombs(g);winCheck(g);if(g.phase!=='finished')nextTurn(g);}
 
 export function createPlayer(id,name) { return { id,name,ready:false,connected:false,role:null,character:null,hand:[],equipment:[],alive:true,used:{} }; }
 export function publicRoomState(room,viewerId) { const viewer=room.players.find(p=>p.id===viewerId); return viewer?publicState(room,viewer):null; }
