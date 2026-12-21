@@ -268,9 +268,9 @@ const quiet=()=>{};
   handleGameEvent(room,vera.id,"ability:use",{targetId:sophia.id},quiet);
   assert.equal(g.choice.kind,"sophiaAbilityToll");
   handleGameEvent(room,vera.id,"choice:respond",{cardId:payment.id},quiet);
-  assert.equal(sophia.hand.some(x=>x.id===payment.id),true);
+  assert.equal(sophia.hand.length,4,"Sophia receives one card, then Vera resolves her theft ability.");
   assert.equal(vera.hand.length,1);
-  assert.notEqual(vera.hand[0].id,payment.id);
+  assert.equal(vera.hand[0].id,payment.id,"The payment is the only card available for Vera to take.");
 }
 {
   const {room,players,g}=fixture();
