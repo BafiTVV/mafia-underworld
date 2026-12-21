@@ -55,6 +55,16 @@ const quiet=()=>{};
 }
 
 {
+  const {room,players,g}=fixture(); const spy=players[1];
+  spy.equipment.push(card("familySpy","spy-skip"));
+  handleGameEvent(room,players[0].id,"turn:end",{},quiet);
+  assert.equal(g.phase,"start-choice");
+  handleGameEvent(room,spy.id,"start:respond",{choice:"skip"},quiet);
+  assert.equal(g.phase,"draw");
+  assert.equal(g.startChoices,null);
+}
+
+{
   const {room,players,g}=fixture(); const p=players[0],target=players[1];
   p.equipment.push(card("corruptCop","cop-1"));
   p.equipment[0].targetId=target.id;
