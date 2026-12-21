@@ -27,7 +27,7 @@ function draw(g,p,n=1){let got=0;for(let i=0;i<n;i++){if(!g.deck.length){if(!g.d
 function discard(g,p,c){const i=p.hand.findIndex(x=>x.id===c.id);if(i<0)return false;g.discard.push(p.hand.splice(i,1)[0]);return true;}
 function weapon(p){return [...p.equipment].reverse().find(x=>x.kind.startsWith('weapon'))||{range:1,kind:'none'};}
 function winCheck(g){
- const alive=living(g),don=g.players.find(p=>p.role==='Don'),law=alive.filter(p=>team(p.role)==='law'),mafia=alive.filter(p=>team(p.role)==='mafia'),assassins=alive.filter(p=>p.role==='Nájemný vrah');
+ const alive=living(g),don=alive.find(p=>p.role==='Don')||g.players.find(p=>p.role==='Don'),law=alive.filter(p=>team(p.role)==='law'),mafia=alive.filter(p=>team(p.role)==='mafia'),assassins=alive.filter(p=>p.role==='Nájemný vrah');
  if(alive.length===1&&alive[0].role==='Nájemný vrah'){g.winner=alive[0].name+' (Nájemný vrah)';g.phase='finished';}
  else if(!don?.alive){g.winner='Vyšetřovatelé';g.phase='finished';}
  else if(!law.length&&!assassins.length){g.winner='Mafie';g.phase='finished';}
