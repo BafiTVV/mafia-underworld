@@ -167,4 +167,35 @@ const quiet=()=>{};
   assert.equal(observer.hand.length,1,"Rosa Moretti draws when another player loses a life, including lethal damage.");
 }
 
+{
+  const {room,players,g}=fixture();
+  const target=players[1],matteo=players[2];
+  matteo.character=["Matteo “Hrobař” Greco",4,"Sběratel","Test"];
+  matteo.hp=2;
+  const handCard=card("heal","matteo-hand");
+  const gear=card("limousine","matteo-gear");
+  const hidden=card("execution","matteo-stash");
+  target.hand=[handCard];
+  target.equipment=[{...gear,storedCard:hidden}];
+  target.hp=1;
+  g.phase="defense";
+  g.pending={attackerId:players[0].id,targetId:target.id,card:card("execution"),weaponKind:"none",damage:1};
+  handleGameEvent(room,target.id,"defense:respond",{mode:"take"},quiet);
+  assert.equal(target.alive,false);
+  assert.equal(matteo.hand.length,3,"Matteo must collect hand, equipment and the card stored under it.");
+  assert.equal(matteo.hp,3,"Matteo heals one life after another player is eliminated.");
+}
+
+{
+  const {room,players,g}=fixture();
+  const gino=players[0],loser=players[1];
+  gino.character=["Gino “Falešný hráč” Morelli",4,"Hazardér","Test"];
+  g.deck=[card("heal","gino-duel-reward")];
+  g.duel={challengerId:gino.id,targetId:loser.id,nextId:loser.id};
+  g.phase="duel";
+  handleGameEvent(room,loser.id,"duel:respond",{},quiet);
+  assert.equal(gino.hand.length,1,"Gino draws one card after winning a duel.");
+  assert.equal(gino.hand[0].id,"gino-duel-reward");
+}
+
 console.log("PASS: launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
