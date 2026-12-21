@@ -155,11 +155,10 @@ const quiet=()=>{};
   observer.character=["Rosa Moretti",4,"Matriarcha","Test"];
   vinny.hp=1; vinny.hand=[];
   const attacker=players[0];
-  const deckCard=card("heal","vinny-lethal-draw");
+  const deckCard=card("execution","vinny-lethal-draw");
   room.game.deck=[deckCard];
   room.game.turn=0;
   room.game.phase="action";
-  const { handleGameEvent: unused } = await import("../../cloudflare/game-engine.js");
   // Lethal damage is resolved through the defense response path.
   room.game.pending={attackerId:attacker.id,targetId:vinny.id,card:card("execution"),weaponKind:"none",damage:1};
   room.game.phase="defense";
