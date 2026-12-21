@@ -256,4 +256,18 @@ const quiet=()=>{};
   assert.equal(g.choice.kind,"extortion");
   assert.equal(g.phase,"choice");
 }
-console.log("PASS: Capone shield, Sophia toll,  Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
+{
+  const {room,players,g}=fixture();
+  const vera=players[0],sophia=players[1];
+  vera.character=["Vera Conti",3,"Kapsářka","Test"];
+  sophia.character=["Sophia “Černá vdova” Bellini",4,"Manipulátorka","Test"];
+  const stolen=card("heal","sophia-ability-target"),payment=card("execution","sophia-ability-payment");
+  vera.hand=[payment];sophia.hand=[stolen,card("dodge","sophia-ability-extra"),card("heal","sophia-ability-extra2"),card("execution","sophia-ability-extra3")];
+  handleGameEvent(room,vera.id,"ability:use",{targetId:sophia.id},quiet);
+  assert.equal(g.choice.kind,"sophiaAbilityToll");
+  handleGameEvent(room,vera.id,"choice:respond",{cardId:payment.id},quiet);
+  assert.equal(sophia.hand.some(x=>x.id===payment.id),true);
+  assert.equal(vera.hand.length,1);
+  assert.notEqual(vera.hand[0].id,payment.id);
+}
+console.log("PASS: Sophia ability toll,  Capone shield, Sophia toll,  Daniel escape,  interactive Gang War,  launder, stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
