@@ -55,4 +55,4 @@ const cardDefs=[
 {name:'Lovecká karabina',type:'Zbraň',desc:"Dostřel 3. Ignoruje bonus ke vzdálenosti z Neprůstřelné limuzíny (ale ne schopnosti postav).",kind:'weaponCarbine',range:3,qty:2,group:'weapon',mark:'⌖'},
 {name:'Odstřelovací puška',type:'Zbraň',desc:"Dostřel 4. Pokud v tomto tahu neprovedeš žádný jiný útok, tvůj jediný výstřel ubere cíli 2 životy.",kind:'weaponSniper',range:4,qty:2,group:'weapon',mark:'◎'}
 ];
-export { characters, roles, roleSets, cardDefs };
+window.GAME_DATA = { characters, roles, roleSets, cardDefs };
