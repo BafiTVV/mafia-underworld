@@ -38,6 +38,23 @@ const quiet=()=>{};
 }
 
 {
+  const {room,players,g}=fixture(); const spy=players[1];
+  spy.equipment.push(card("familySpy","spy-1"));
+  const bottom=card("execution","spy-bottom"),second=card("heal","spy-second"),top=card("dodge","spy-top");
+  g.deck=[bottom,second,top];
+  handleGameEvent(room,players[0].id,"turn:end",{},quiet);
+  assert.equal(g.phase,"start-choice"); assert.equal(g.startChoices[0].kind,"familySpy");
+  handleGameEvent(room,spy.id,"start:respond",{choice:"deck"},quiet);
+  const choices=g.startChoices[0].cards;
+  assert.equal(choices.length,2);
+  const keep=choices[0],other=choices[1];
+  handleGameEvent(room,spy.id,"start:respond",{cardId:keep.id},quiet);
+  assert.equal(spy.hand.some(x=>x.id===keep.id),true);
+  assert.equal(g.deck[0].id,other.id);
+  assert.equal(g.phase,"draw");
+}
+
+{
   const {room,players,g}=fixture(); const p=players[0],target=players[1];
   p.equipment.push(card("corruptCop","cop-1"));
   p.equipment[0].targetId=target.id;
