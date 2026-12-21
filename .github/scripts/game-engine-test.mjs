@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { createPlayer, handleGameEvent } from "../../cloudflare/game-engine.js";
+import { cardDefs } from "../../cloudflare/game-data.js";
+
+function fixture() {
+  const players = ["A","B","C","D"].map((name,i) => {
+    const p = createPlayer("p"+i,name);
+    p.alive=true; p.ready=true; p.role=["Don","Detektiv","Nájemný vrah","Detektiv"][i];
+    p.character=["Test",3,"Test","Test"]; p.hp=3; p.maxHp=3; p.bonus=false;
+    p.hand=[]; p.equipment=[]; p.used={}; p.drewThisTurn=true;
+    return p;
+  });
+  const room={code:"TEST1",hostId:"p0",status:"playing",players,game:{
+    players,deck:[],discard:[],turn:0,round:1,phase:"action",attackUsed:false,
+    pending:null,log:[],winner:null,calmUntil:null
+  }};
+  return {room,players,g:room.game};
+}
+const card=(kind,id)=>({...cardDefs.find(x=>x.kind===kind),id:id||kind+"-id"});
+const quiet=()=>{};
+
+{
+  const {room,players}=fixture(); const p=players[0];
+  p.equipment.push(card("stash","stash-1")); p.hand.push(card("heal","heal-1"));
+  handleGameEvent(room,p.id,"stash:store",{cardId:"heal-1"},quiet);
+  assert.equal(p.hand.length,0); assert.equal(p.equipment[0].storedCard.id,"heal-1");
+  handleGameEvent(room,p.id,"stash:retrieve",{},quiet);
+  assert.equal(p.hand[0].id,"heal-1"); assert.equal(p.equipment[0].storedCard,null);
+}
+
+{
+  const {room,players,g}=fixture(); const p=players[0];
+  p.equipment.push(card("consigliere","cons-1")); p.hp=2;
+  const heal=card("heal","discard-heal"); g.discard.push(heal); g.deck.push(card("execution","deck-1"));
+  handleGameEvent(room,p.id,"consigliere:play",{},quiet);
+  assert.equal(p.hp,3); assert.equal(g.discard.some(x=>x.id===heal.id),false);
+  assert.equal(g.deck[0].id,heal.id);
+}
+
+{
+  const {room,players,g}=fixture(); const p=players[0],target=players[1];
+  p.equipment.push(card("corruptCop","cop-1"));
+  p.equipment[0].targetId=target.id;
+  handleGameEvent(room,p.id,"turn:end",{},quiet);
+  assert.equal(g.phase,"start-choice"); assert.equal(g.turn,1);
+  handleGameEvent(room,target.id,"start:respond",{choice:"skip"},quiet);
+  assert.equal(g.phase,"draw"); assert.equal(target.skipActionThisTurn,true);
+  handleGameEvent(room,target.id,"game:draw",{},quiet);
+  assert.equal(g.phase,"action");
+  assert.throws(()=>handleGameEvent(room,target.id,"card:play",{cardId:"missing"},quiet));
+  handleGameEvent(room,target.id,"turn:end",{},quiet);
+  assert.equal(target.skipActionThisTurn,false);
+}
+
+{
+  const {room,players,g}=fixture(); const p=players[0],target=players[1];
+  p.equipment.push(card("weaponSawed","sawed-1"));
+  g.phase="defense"; g.pending={attackerId:p.id,targetId:target.id,card:card("execution"),weaponKind:"weaponSawed",damage:1};
+  handleGameEvent(room,target.id,"defense:respond",{mode:"take"},quiet);
+  assert.equal(g.phase,"weapon-choice");
+  handleGameEvent(room,p.id,"weapon:respond",{choice:"damage"},quiet);
+  assert.equal(target.hp,2); assert.equal(g.weaponChoice,null);
+}
+
+{
+  const {room,players,g}=fixture(); const target=players[1];
+  target.equipment.push({...card("blacklist","blacklist-1"),targetId:target.id});
+  const defense=card("dodge","dodge-1"),extra=card("heal","extra-1");
+  target.hand.push(defense,extra);
+  g.phase="defense"; g.pending={attackerId:players[0].id,targetId:target.id,card:card("execution"),weaponKind:"none",damage:1};
+  handleGameEvent(room,target.id,"defense:respond",{mode:"card",cardId:defense.id,extraCardId:extra.id},quiet);
+  assert.equal(target.hand.length,0); assert.equal(g.discard.length,2);
+}
+
+{
+  const {room,players,g}=fixture(); const bomb=card("carBomb","bomb-1");
+  bomb.cards=[card("heal","fuel-1"),card("heal","fuel-2")];
+  players[0].equipment.push(bomb); g.discard.push(card("heal","fuel-3"));
+  handleGameEvent(room,players[0].id,"turn:end",{},quiet);
+  assert.equal(players[1].hp,1); assert.equal(players[1].equipment.some(x=>x.kind==="carBomb"),false);
+}
+
+console.log("PASS: stash, Consigliere, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
