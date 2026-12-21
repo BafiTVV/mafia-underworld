@@ -25,8 +25,20 @@ async function post(path, body) {
   return data;
 }
 
-function connect(code, playerId) {
-  const ws = new WebSocket(`ws://127.0.0.1:8787/ws/${code}?playerId=${playerId}`);
+async function assertSocketRejectsMissingToken(code, playerId) {
+  const ws = new WebSocket(`ws://127.0.0.1:8787/ws/${code}?playerId=${encodeURIComponent(playerId)}`);
+  const result = await new Promise(resolve => {
+    const timer = setTimeout(() => resolve("timeout"), 3000);
+    ws.addEventListener("open", () => { clearTimeout(timer); resolve("opened"); }, { once: true });
+    ws.addEventListener("error", () => { clearTimeout(timer); resolve("rejected"); }, { once: true });
+    ws.addEventListener("close", () => { clearTimeout(timer); resolve("closed"); }, { once: true });
+  });
+  try { ws.close(); } catch {}
+  assert.notEqual(result, "opened", "WebSocket must reject a connection without a player token");
+}
+
+function connect(code, playerId, playerToken) {
+  const ws = new WebSocket(`ws://127.0.0.1:8787/ws/${code}?playerId=${playerId}&playerToken=${encodeURIComponent(playerToken)}`);
   const messages = [];
   const waiters = [];
   ws.addEventListener("message", event => {
@@ -73,15 +85,15 @@ new Script(browserData, { filename: "public/game-data.js" });
 assert.match(browserData, /window\.GAME_DATA\s*=/, "Browser game data should use the global export");
 
 const created = await post("/api/lobby/create", { name: "SmokeHost" });
-const clients = [];
-const host = connect(created.code, created.playerId);
+await assertSocketRejectsMissingToken(created.code, created.playerId);\nconst clients = [];
+const host = connect(created.code, created.playerId, created.playerToken);
 clients.push(host);
 await host.ready;
 await host.next(p => p.event === "room:state");
 
 for (let i = 1; i < 4; i++) {
   const joined = await post(`/api/lobby/${created.code}/join`, { name: `SmokePlayer${i}` });
-  const client = connect(created.code, joined.playerId);
+  const client = connect(created.code, joined.playerId, joined.playerToken);
   clients.push(client);
   await client.ready;
   await client.next(p => p.event === "room:state");
