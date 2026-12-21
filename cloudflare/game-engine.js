@@ -67,7 +67,7 @@ function finishCharacterSelect(room){const g=room.game;if(g.players.some(p=>!p.c
 function beginTurn(g){const p=g.players[g.turn];if(!p?.alive){nextTurn(g);return;}if(g.calmUntil===p.id)g.calmUntil=null;g.phase='draw';g.attackUsed=false;p.drewThisTurn=false;p.playedThisTurn=0;const c=p.character?.[0];log(g,`Začíná tah hráče ${p.name}.`);const effects=[];for(const holder of living(g)){for(const card of holder.equipment.filter(x=>x.kind==='corruptCop'&&x.targetId===p.id))effects.push({kind:'corruptCop',holderId:holder.id});}if(p.equipment.some(x=>x.kind==='familySpy'))effects.push({kind:'familySpy'});if(effects.length){g.startChoices=effects;g.phase='start-choice';}}
 function nextTurn(g){if(g.phase==='finished')return;let loops=0;do{g.turn=(g.turn+1)%g.players.length;if(g.turn===0)g.round++;}while(!g.players[g.turn].alive&&loops++<g.players.length);g.players.forEach(p=>{if(p.used.vestRound!==g.round){p.used.vest=false;p.used.guard=false;p.used.vestRound=g.round;}});beginTurn(g);}
 function cardPlay(room,p,cardId,targetId,payload={}){
- const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď není tvůj tah.');
+ const g=room.game;if(g.phase!=='action'||!current(g,p))throw Error('Teď není tvůj tah.');if(p.skipActionThisTurn)throw Error('Kvůli Zkorumpovanému poldovi musíš vynechat hraní karet.');
  let c=p.hand.find(x=>x.id===cardId);if(!c)throw Error('Tuto kartu nemáš v ruce.');
  const target=g.players.find(x=>x.id===targetId&&x.alive&&x.id!==p.id);
  if(c.kind==='execution'||c.kind==='ambush'){
