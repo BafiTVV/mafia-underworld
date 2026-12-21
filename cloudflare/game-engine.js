@@ -54,7 +54,7 @@ function applyDamage(g,attacker,target,card={}){
  target.hp-=damage;if(target.role==='Don'&&target.bonus&&target.hp<=target.maxHp){target.bonus=false;target.maxHp=target.character?.[1]||target.maxHp;target.hp=Math.min(target.hp,target.maxHp);log(g,target.name+' přišel o bonusový život Dona. Maximum se vrací na '+target.maxHp+' životů.');}
  log(g,target.name+' ztratil '+damage+' život(y).');
  if(target.hp<=0){if(living(g).length>2&&(target.hand.some(c=>c.kind==='heal')||target.equipment.some(c=>c.kind==='fakePassport'))){g.rescue={targetId:target.id,attackerId:attacker?.id||null,weaponKind:card.weaponKind||null};g.phase='rescue';log(g,target.name+' má možnost zachránit se na 1 život.');return 'rescue';}eliminatePlayer(g,attacker,target,card.weaponKind);}
- else{if(target.character?.[0]==='Vinny “Pojistka” Mancini'){draw(g,target,1);if(target.hand.length===0)target.used.vinnyRound=g.round;}for(const p of living(g)){if(p.id!==target.id&&p.character?.[0]==='Rosa Moretti'&&p.used.rosaRound!==g.round){p.used.rosaRound=g.round;draw(g,p,1);}}}
+ else{if(target.character?.[0]==='Vinny “Pojistka” Mancini'){const wasEmpty=target.hand.length===0;draw(g,target,1);if(wasEmpty)target.used.vinnyRound=g.round;}for(const p of living(g)){if(p.id!==target.id&&p.character?.[0]==='Rosa Moretti'&&p.used.rosaRound!==g.round){p.used.rosaRound=g.round;draw(g,p,1);}}}
  return 'hit';
 }
 function startGame(room){
