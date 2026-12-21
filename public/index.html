@@ -279,11 +279,13 @@ function openRules(){showModal(`
 <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left">
  <thead><tr style="color:var(--gold2)"><th style="padding:7px;border-bottom:1px solid #76583e">Hráči</th><th style="padding:7px;border-bottom:1px solid #76583e">Mafie</th><th style="padding:7px;border-bottom:1px solid #76583e">Vyšetřovatelé</th></tr></thead>
  <tbody>
- <tr><td style="padding:7px">4</td><td>Don, Pravá ruka</td><td>Detektiv, Informátor</td></tr>
- <tr><td style="padding:7px">5</td><td>Don, Pravá ruka</td><td>2× Detektiv, Informátor</td></tr>
- <tr><td style="padding:7px">6</td><td>Don, Pravá ruka, 2× Člen rodiny</td><td>Detektiv, Informátor</td></tr>
- <tr><td style="padding:7px">7</td><td>Don, Pravá ruka, 2× Člen rodiny</td><td>2× Detektiv, Informátor</td></tr>
- <tr><td style="padding:7px">8</td><td>Don, Pravá ruka, 3× Člen rodiny</td><td>2× Detektiv, Informátor</td></tr>
+ <tr><td style="padding:7px">4</td><td>Don</td><td>2× Detektiv, Nájemný vrah</td></tr>
+ <tr><td style="padding:7px">5</td><td>Don, Pravá ruka</td><td>2× Detektiv, Nájemný vrah</td></tr>
+ <tr><td style="padding:7px">6</td><td>Don, Pravá ruka</td><td>3× Detektiv, Nájemný vrah</td></tr>
+ <tr><td style="padding:7px">7</td><td>Don, Pravá ruka, Člen rodiny</td><td>3× Detektiv, Nájemný vrah</td></tr>
+ <tr><td style="padding:7px">8</td><td>Don, 2× Pravá ruka</td><td>4× Detektiv, Nájemný vrah</td></tr>
+ <tr><td style="padding:7px">9</td><td>Don, 2× Pravá ruka, Člen rodiny</td><td>4× Detektiv, Nájemný vrah</td></tr>
+ <tr><td style="padding:7px">10</td><td>Don, 2× Pravá ruka, Člen rodiny</td><td>4× Detektiv, 2× Nájemný vrah</td></tr>
  
  </tbody>
 </table></div>
@@ -320,8 +322,9 @@ function openRules(){showModal(`
 </ul>
 <h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">6. Vítězství</h3>
 <div style="background:#171214;border:1px solid #76583e;border-radius:10px;padding:12px">
- <p class="small"><b style="color:#e59b91">Vyhrává mafie:</b> když je Don vyřazen, vyšetřovatelé prohrávají; mafie vítězí pouze tehdy, pokud Don zůstává naživu a všichni vyšetřovatelé jsou vyřazeni.</p>
- <p class="small"><b style="color:#9ed4a8">Vyhrávají vyšetřovatelé:</b> když je Don vyřazen nebo když jsou vyřazeni všichni členové mafie.</p>
+ <p class="small"><b style="color:#e59b91">Vyhrává mafie:</b> Don musí zůstat naživu a všichni vyšetřovatelé i Nájemní vrazi musí být vyřazeni.</p>
+ <p class="small"><b style="color:#9ed4a8">Vyhrávají vyšetřovatelé:</b> jakmile je vyřazen Don.</p>
+ <p class="small"><b style="color:#d8b5e8">Vyhrává Nájemný vrah:</b> pokud zůstane jako jediný živý hráč. Nájemní vrazi nehrají za mafii ani za vyšetřovatele.</p>
 </div>
 <h3 style="color:var(--gold2);font:700 16px Cinzel;margin:20px 0 8px">7. Typy karet</h3>
 <ul class="small" style="line-height:1.75;padding-left:19px">
