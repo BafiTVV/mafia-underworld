@@ -85,7 +85,8 @@ new Script(browserData, { filename: "public/game-data.js" });
 assert.match(browserData, /window\.GAME_DATA\s*=/, "Browser game data should use the global export");
 
 const created = await post("/api/lobby/create", { name: "SmokeHost" });
-await assertSocketRejectsMissingToken(created.code, created.playerId);\nconst clients = [];
+await assertSocketRejectsMissingToken(created.code, created.playerId);
+const clients = [];
 const host = connect(created.code, created.playerId, created.playerToken);
 clients.push(host);
 await host.ready;
