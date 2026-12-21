@@ -84,7 +84,7 @@ function cardPlay(room,p,cardId,targetId,payload={}){
   if(!target)throw Error('Vyber platný cíl.');
   const range=weapon(p).range+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&weapon(p).kind.startsWith('weapon')&&weapon(p).range===1?1:0);if(distance(g,p,target)>range)throw Error('Cíl je mimo dostřel.');
   if(p.role==='Pravá ruka'&&target.role==='Don')throw Error('Pravá ruka nesmí přímo zaútočit na Dona.');
-  discard(g,p,c);g.attackUsed=true;g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind,damage:(weapon(p).kind==='weaponSniper'&&!g.attackUsed?2:1)+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&distance(g,p,target)===1&&!target.equipment.some(x=>x.group==='blue')?1:0),noDodge:p.character?.[0]==='Vito “Řezník” Moretti'&&c.kind==='execution'&&p.playedThisTurn===0};g.phase='defense';
+  discard(g,p,c);g.pending={attackerId:p.id,targetId:target.id,card:c,weaponKind:weapon(p).kind,damage:(weapon(p).kind==='weaponSniper'&&!g.attackUsed?2:1)+(p.character?.[0]==='Luca “Dvojitá hlaveň” Rossi'&&distance(g,p,target)===1&&!target.equipment.some(x=>x.group==='blue')?1:0),noDodge:p.character?.[0]==='Vito “Řezník” Moretti'&&c.kind==='execution'&&p.playedThisTurn===0};g.attackUsed=true;g.phase='defense';
   log(g,p.name+' zahrál '+c.name+' proti hráči '+target.name+'.');
   if(c.kind==='ambush'||weapon(p).kind==='weaponKnife'){g.pending.unblockableEquipment=true;}
   return;
