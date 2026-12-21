@@ -115,4 +115,18 @@ const quiet=()=>{};
   assert.equal(g.discard.at(-1).id,discarded.id);
 }
 
+{
+  const {room,players,g}=fixture(); const p=players[1];
+  p.character=["Don Carlo “Pavouk” Conti",4,"Stratég","Test"];
+  const a=card("execution","carlo-a"),b=card("heal","carlo-b"),c=card("dodge","carlo-c");
+  g.deck=[a,b,c];
+  handleGameEvent(room,players[0].id,"turn:end",{},quiet);
+  assert.equal(g.startChoices[0].kind,"donCarlo");
+  handleGameEvent(room,p.id,"start:respond",{choice:"peek"},quiet);
+  const choices=g.startChoices[0].cards;
+  assert.equal(choices.length,3);
+  handleGameEvent(room,p.id,"start:respond",{cardIds:[choices[0].id,choices[1].id]},quiet);
+  assert.equal(p.hand.length,2); assert.equal(g.discard.length,1); assert.equal(g.phase,"draw");
+}
+
 console.log("PASS: stash, Consigliere, doctor, Marco Ferretti, corrupt cop, sawed shotgun, blacklist and car bomb effects.");
